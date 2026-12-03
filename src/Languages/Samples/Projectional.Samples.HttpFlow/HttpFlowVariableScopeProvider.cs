@@ -35,11 +35,10 @@ internal sealed class HttpFlowVariableScopeProvider : IScopeProvider
             return DefaultScopeProvider.Instance.ScopeOf(node, referenceSlot);
         }
 
-        // The reference stands inside a header, the header inside a request, the request inside a chain. A node
-        // anywhere else has no earlier exports to offer, and inventing the whole project there would name nodes that
-        // are not part of what the user is writing.
-        var header = node.Parent;
-        var request = header?.Parent;
+        // The reference stands on a header, the header inside a request, the request inside a chain. A node anywhere
+        // else has no earlier exports to offer, and inventing the whole project there would name nodes that are not
+        // part of what the user is writing.
+        var request = node.Parent;
         var collection = request?.Parent;
 
         if (request?.Concept.Key != Request || collection?.Concept.Key != ApiCollection)
