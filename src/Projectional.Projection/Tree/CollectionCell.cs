@@ -14,7 +14,8 @@ namespace Projectional.Projection;
 /// <see cref="Items"/> and <see cref="Separators"/> are kept next to the interleaved
 /// <see cref="StructureCell.Content"/> because the two questions are different: navigation wants the
 /// items, layout wants everything in document order. A separator is never reused between gaps, since
-/// a cell belongs to exactly one place in the tree.
+/// a cell belongs to exactly one place in the tree. When the collection has items, the content may also
+/// end with an <see cref="AddNodeCell"/>; it is an editing affordance, not an item in the model.
 /// </para>
 /// <para>
 /// The blank of a gap is built here rather than by the builder, because only the collection knows how
@@ -31,8 +32,9 @@ public sealed class CollectionCell : StructureCell
         string emptyText,
         IReadOnlyList<EditorCell> items,
         IReadOnlyList<EditorCell> separators,
-        int spacing = 1)
-        : base(address, Interleave(address, slot, items, separators, spacing))
+        int spacing = 1,
+        AddNodeCell? addNode = null)
+        : base(address, Interleave(address, slot, items, separators, spacing, addNode))
     {
         ArgumentException.ThrowIfNullOrEmpty(slot);
         ArgumentNullException.ThrowIfNull(items);
@@ -82,10 +84,19 @@ public sealed class CollectionCell : StructureCell
         string slot,
         IReadOnlyList<EditorCell> items,
         IReadOnlyList<EditorCell> separators,
-        int spacing)
+        int spacing,
+        AddNodeCell? addNode)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(separators);
+        ArgumentException.ThrowIfNullOrEmpty(slot);
+
+        if (addNode is not null
+            && (!string.Equals(addNode.Slot, slot, StringComparison.Ordinal) || items.Count == 0))
+        {
+            throw new ProjectionException(
+                $"The add-node affordance for collection '{slot}' must match its slot and follow at least one item.");
+        }
 
         var gaps = Math.Max(0, items.Count - 1);
 
@@ -104,7 +115,7 @@ public sealed class CollectionCell : StructureCell
 
         var hasSeparator = separators.Count > 0;
         var perGap = spacing + (hasSeparator ? 1 : 0);
-        var cells = new EditorCell[items.Count + (gaps * perGap)];
+        var cells = new EditorCell[items.Count + (gaps * perGap) + (addNode is null ? 0 : 2)];
         var next = 0;
 
         for (var i = 0; i < items.Count; i++)
@@ -123,6 +134,12 @@ public sealed class CollectionCell : StructureCell
             }
 
             cells[next++] = items[i];
+        }
+
+        if (addNode is not null)
+        {
+            cells[next++] = new SpaceCell(address);
+            cells[next] = addNode;
         }
 
         return cells;

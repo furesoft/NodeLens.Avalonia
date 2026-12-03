@@ -182,7 +182,7 @@ public sealed class CellLayoutTests
         AssertRect(6, 1, 1, 1, Bounds(layout, notes.Separators[0]));
         AssertRect(7, 1, 1, 1, Bounds(layout, notes.Content[2]));
         AssertRect(8, 1, 6, 1, Bounds(layout, notes.Items[1]));
-        AssertRect(0, 1, 14, 1, Bounds(layout, notes));
+        AssertRect(0, 1, 15, 1, Bounds(layout, notes));
     }
 
     [Fact]

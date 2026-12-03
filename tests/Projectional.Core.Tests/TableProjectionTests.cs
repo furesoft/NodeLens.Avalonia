@@ -37,21 +37,22 @@ public sealed class TableProjectionTests
             Pay  1  <empty>
             Send 22 x
             """,
-            LayoutSnapshot.Render(model, TableNotations.Registry, width: 40));
+            LayoutSnapshot.Render(model, TableNotations.Registry, width: 80));
     }
 
     [Fact]
-    public void AnEmptyTableShowsItsHeaderAndAnAddRowAffordance()
+    public void AnEmptyTableSnapshotShowsItsHeaderWithoutTheEditorAffordance()
     {
         var model = TestLanguage.NewModel();
         model.NewNode(TestLanguage.Body);
 
         Assert.Equal(
-            """
-            step    no detail
-            <empty>
-            """,
+            "step no detail",
             LayoutSnapshot.Render(model, TableNotations.Registry, width: 40));
+
+        var table = Assert.Single(
+            new EditorTreeBuilder(TableNotations.Registry).Build(model.Roots[0]).Cells().OfType<TableCell>());
+        Assert.Contains(table.Content, cell => cell is AddRowCell);
     }
 
     [Fact]
@@ -146,8 +147,8 @@ public sealed class TableProjectionTests
         var row = Assert.Single(body.GetChildren("steps"));
         Assert.Equal(TestLanguage.Step, row.Concept.Key);
 
-        // The affordance is gone: the table draws the row it just created.
-        Assert.DoesNotContain(session.Tree.Cells().OfType<AddRowCell>(), _ => true);
+        // The affordance stays at the end so another row can be added without moving the caret elsewhere.
+        Assert.Single(session.Tree.Cells().OfType<AddRowCell>());
     }
 
     [Fact]

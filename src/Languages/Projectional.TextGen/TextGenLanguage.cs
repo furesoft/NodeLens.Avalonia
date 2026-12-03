@@ -124,6 +124,13 @@ public static class TextGenLanguage
             description: "A property's value, emitted as it is stored."),
 
         new ConceptDeclaration(
+            TextGenConceptKeys.IndentedProperty,
+            [new PropertySlot(ConceptKeySlot, PropertyType.String, description: "The property to emit.")],
+            [TextGenConceptKeys.Part],
+            nameSlot: ConceptKeySlot,
+            description: "A property's value, with the current indentation added after each embedded line break."),
+
+        new ConceptDeclaration(
             TextGenConceptKeys.Parent,
             [new PropertySlot(ConceptKeySlot, PropertyType.String, description: "The property of the holding node to emit.")],
             [TextGenConceptKeys.Part],

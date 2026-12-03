@@ -270,14 +270,12 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         // The examples are data beside the executable, so their submenu is filled from the catalogue the same way.
         UpdateExampleMenu();
 
-        // Before the first tab exists: a session takes its clipboard when it is created, and the sample opens
-        // below.
+        // A session takes its clipboard when it is created.
         _clipboard = new AvaloniaClipboard(() => TopLevel.GetTopLevel(this)?.Clipboard);
 
         // Following the desktop is the choice the window starts with: opening light on a dark system looks
         // broken before the user has done anything.
         ApplyThemeChoice(ThemeVariant.Default);
-        OpenSample();
 
         // Tunnelling, because the editor control would otherwise see the key first and could claim it:
         // zoom is a property of the shell, not of one document.
@@ -629,18 +627,6 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// it did when the handler was the entry point.
     /// </remarks>
     private async void RunCommand(string name, object? target = null) => await _commands.ExecuteAsync(name, target);
-
-    private void OpenSample()
-    {
-        var model = PayrollSample.NewSampleModel();
-
-        OpenDocument(
-            model,
-            _language.Notations,
-            emphasis: WorkbenchLanguage.Emphasis,
-            typing: WorkbenchLanguage.Typing,
-            scopes: WorkbenchLanguage.Scopes);
-    }
 
     /// <summary>Opens <paramref name="model"/> in a new tab, or brings its tab forward when it is already open.</summary>
     /// <remarks>

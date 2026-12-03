@@ -1753,6 +1753,10 @@ public sealed class ProjectionalEditorControl : Control, ILogicalScrollable
                 // vanish before they could type over it.
                 _ = session.Apply(e.ClickCount > 2 ? new SelectValueAction() : new SelectWordAction());
             }
+            else if (CaretNavigation.PlaceAt(session.Tree, position) is { IsEmptySlot: true })
+            {
+                AfterEdit(session.Apply(new OpenCompletionAction()));
+            }
             else
             {
                 _dragAnchor = position;

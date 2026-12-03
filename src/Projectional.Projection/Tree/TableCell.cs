@@ -11,7 +11,7 @@ namespace Projectional.Projection;
 /// The grid is fixed at construction. A cell holds exactly one value, so the builder emits one cell
 /// per column even when the model has nothing there - an unset property is an empty text and an
 /// absent child is an empty slot - which is what lets layout compute a column width once instead of
-/// per row.
+/// per row. An add-node affordance follows the model rows, including when the table already has rows.
 /// </para>
 /// <para>
 /// <paramref name="slotAddress"/> is the address the affordance row carries, and it is the slot's
@@ -22,10 +22,9 @@ namespace Projectional.Projection;
 /// </para>
 /// <para>
 /// <see cref="StructureCell.Content"/> is the flattened grid in document (row-major) order, so every
-/// walk over the tree already sees the table's cells in the order they are drawn. A table with no rows
-/// still draws its header, followed by one <see cref="AddRowCell"/> row: the header is what tells the
-/// reader what the columns are, and the affordance row is what the caret can stand in to add the first
-/// one. <see cref="Rows"/> stays empty in that case - the affordance is not a row of the model.
+/// walk over the tree already sees the table's cells in the order they are drawn. A table always draws
+/// one <see cref="AddRowCell"/> after its model rows; when there are no rows, that affordance is the
+/// first one. <see cref="Rows"/> contains only model rows.
 /// </para>
 /// </remarks>
 public sealed class TableCell : StructureCell
@@ -37,8 +36,9 @@ public sealed class TableCell : StructureCell
         IReadOnlyList<EditorCell> headers,
         IReadOnlyList<IReadOnlyList<EditorCell>> rows,
         CellAddress? slotAddress = null,
-        PaintRole? headerFill = null)
-        : base(address, Flatten(slotAddress ?? address, slot, emptyText, headers, rows))
+        PaintRole? headerFill = null,
+        bool addRowAffordance = true)
+        : base(address, Flatten(slotAddress ?? address, slot, emptyText, headers, rows, addRowAffordance))
     {
         ArgumentException.ThrowIfNullOrEmpty(slot);
         ArgumentNullException.ThrowIfNull(emptyText);
@@ -50,6 +50,7 @@ public sealed class TableCell : StructureCell
         Headers = headers;
         Rows = rows;
         HeaderFill = headerFill;
+        HasAddRowAffordance = addRowAffordance;
     }
 
     public string Slot { get; }
@@ -78,6 +79,9 @@ public sealed class TableCell : StructureCell
     /// </remarks>
     public PaintRole? HeaderFill { get; }
 
+    /// <summary>Whether the editor-only row for adding a child follows the model rows.</summary>
+    public bool HasAddRowAffordance { get; }
+
     internal override string Describe() => $"table {Slot}";
 
     private static EditorCell[] Flatten(
@@ -85,7 +89,8 @@ public sealed class TableCell : StructureCell
         string slot,
         string emptyText,
         IReadOnlyList<EditorCell> headers,
-        IReadOnlyList<IReadOnlyList<EditorCell>> rows)
+        IReadOnlyList<IReadOnlyList<EditorCell>> rows,
+        bool addRowAffordance)
     {
         ArgumentNullException.ThrowIfNull(headers);
         ArgumentNullException.ThrowIfNull(rows);
@@ -96,7 +101,14 @@ public sealed class TableCell : StructureCell
                 $"The table cell for slot '{slot}' has no columns; a table always draws its header, even when the slot is empty.");
         }
 
-        var drawn = rows.Count == 0 ? [AffordanceRow(affordanceAddress, slot, emptyText, headers.Count)] : rows;
+        var drawn = new List<IReadOnlyList<EditorCell>>(rows.Count + (addRowAffordance ? 1 : 0));
+        drawn.AddRange(rows);
+
+        if (addRowAffordance)
+        {
+            drawn.Add(AffordanceRow(affordanceAddress, slot, rows.Count == 0 ? emptyText : "Add", headers.Count));
+        }
+
         var content = new EditorCell[headers.Count * (drawn.Count + 1)];
         var next = 0;
 
@@ -123,8 +135,7 @@ public sealed class TableCell : StructureCell
     }
 
     /// <summary>
-    /// The one row an empty table draws: the placeholder in the first column, blanks in the rest, so
-    /// that the grid stays rectangular and every column keeps a width.
+    /// The add-node row: the label in the first column, blanks in the rest, so the grid stays rectangular.
     /// </summary>
     private static EditorCell[] AffordanceRow(CellAddress address, string slot, string emptyText, int columnCount)
     {

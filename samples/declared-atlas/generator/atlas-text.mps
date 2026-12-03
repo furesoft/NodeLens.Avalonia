@@ -91,7 +91,7 @@
                     <text>place </text>
                   </properties>
                 </node>
-                <node id="b4000000-0000-4000-8006-000000000303" concept="TextGen.Property" name="name">
+                <node id="b4000000-0000-4000-8006-000000000303" concept="TextGen.IndentedProperty" name="name">
                   <properties>
                     <conceptKey>name</conceptKey>
                   </properties>

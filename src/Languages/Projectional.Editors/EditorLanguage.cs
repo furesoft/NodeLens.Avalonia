@@ -249,6 +249,12 @@ public static class EditorLanguage
                     "false",
                     "Whether every child starts on a line of its own instead of beside its neighbours.",
                     showDescriptionWhenFilled: true),
+                new PropertySlot(
+                    "gaps",
+                    PropertyType.Enum("None", "BeforeFirst", "AfterLast", "BetweenGroups"),
+                    "None",
+                    "Where a stacked list leaves an empty line.",
+                    showDescriptionWhenFilled: true),
             ],
             [EditorConceptKeys.BlockCell],
             nameSlot: "slot",

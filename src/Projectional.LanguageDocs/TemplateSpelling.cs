@@ -64,6 +64,10 @@ internal static class TemplateSpelling
                 Emit(text, state, "{" + property.Slot + "}");
                 break;
 
+            case IndentedPropertyPart property:
+                Emit(text, state, "{" + property.Slot + "}");
+                break;
+
             case ChildPart child:
                 Emit(text, state, "{" + child.Slot + "}");
                 break;

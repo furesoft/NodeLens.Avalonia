@@ -340,11 +340,11 @@ shape, and how much of it M1 already delivers:
   the control turns a drag into `EditorSession.SetColumnWidth`.
 - The caret moves cell-wise with Tab and row-wise with Up/Down. **M1: Tab still inserts a
   sibling; the caret reaches the next column by walking to the end of the cell's text.**
-- A table with zero rows must render its header plus an "add row" affordance. **Done: an
-  empty table draws its header and one `AddRowCell` row**, whose text is the notation's
-  `EmptyText` (`ed.Table("rules", "+ rule", ...)`) and whose address is the *slot's*, not
-  the table's - a table that is the root of its node's notation carries the node's address,
-  which its headers carry too, so an affordance addressed that way would be
+- A table draws its header, model rows and an "add row" affordance. **Done: a table always
+  draws one `AddRowCell` row after its model rows**, whose label uses the notation's
+  `EmptyText` when empty and `+ Add` otherwise. Its address is the *slot's*, not the table's -
+  a table that is the root of its node's notation carries the node's address, which its headers carry too,
+  so an affordance addressed that way would be
   indistinguishable from the first header. Enter on it fills the slot through the same
   `InsertChildAction` an empty child slot uses, and `CaretPlace.IsEmptySlot` counts it, so
   Tab reaches it.
@@ -361,7 +361,7 @@ is what makes it work on a concept that also has a textual form
 | Language | `TableNotationCell` | the table: the child slot holding the rows, the ordered columns |
 | Language | `NotationRegistry.ValidateTable` | refuses a column naming no slot, a slot of another concept, a name that is no property, child or reference, or a many-valued slot |
 | Projection | `TableCell` | the shape: row-major flattened content, `Headers`, `Rows`, `ColumnCount`, `IsEmpty` |
-| Projection | `AddRowCell` | the one row an empty table draws: the placeholder in the first column, blanks in the rest |
+| Projection | `AddNodeCell` / `AddRowCell` | the inline add affordance for a child slot; tables place it in a row after their items |
 | Projection | `EditorTreeBuilder.BuildTable` | one cell per column per row, each row cell addressed exactly as the row's own notation would address it |
 | Layout | `CellLayouter.ArrangeTable` | column widths and row heights |
 | Snapshot | `LayoutSnapshot` | the text grid a test can compare |

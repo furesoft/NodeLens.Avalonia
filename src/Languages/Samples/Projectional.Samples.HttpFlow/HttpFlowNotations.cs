@@ -58,16 +58,40 @@ internal static class HttpFlowNotations
         notations.Add(HttpFlowConceptKeys.Assertion, ed => ed.Line(
             ed.Conditional(
                 "type",
-                "Status",
+                HttpFlowLanguage.AssertionStatus,
                 ed.Keyword("Status"),
                 ed.Space,
                 ed.Punct("=="),
                 ed.Space,
-                ed.Property("value", emptyText: "<code>")),
+                ed.Property(HttpFlowLanguage.StatusSlot, emptyText: "<status>")),
             ed.Conditional(
                 "type",
-                "Contains",
+                HttpFlowLanguage.AssertionContains,
                 ed.Keyword("Response contains"),
+                ed.Space,
+                ed.Property("value", emptyText: "<text>")),
+            ed.Conditional(
+                "type",
+                HttpFlowLanguage.AssertionNotContains,
+                ed.Keyword("Response does not contain"),
+                ed.Space,
+                ed.Property("value", emptyText: "<text>")),
+            ed.Conditional(
+                "type",
+                HttpFlowLanguage.AssertionStartsWith,
+                ed.Keyword("Response starts with"),
+                ed.Space,
+                ed.Property("value", emptyText: "<text>")),
+            ed.Conditional(
+                "type",
+                HttpFlowLanguage.AssertionEndsWith,
+                ed.Keyword("Response ends with"),
+                ed.Space,
+                ed.Property("value", emptyText: "<text>")),
+            ed.Conditional(
+                "type",
+                HttpFlowLanguage.AssertionEquals,
+                ed.Keyword("Response equals"),
                 ed.Space,
                 ed.Property("value", emptyText: "<text>"))));
 

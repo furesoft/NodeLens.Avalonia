@@ -18,6 +18,10 @@ type alone — no vocabulary to collect, no prefix to infer, nothing to score
 That difference is the whole design. Everything below is either a consequence of it or a
 deliberate limit of the first slice.
 
+Empty child slots show a `+` cue, and non-empty lists keep a `+ Add` affordance at the end.
+Clicking either opens the same legal-concept list as Ctrl+Space; choosing a concept inserts it
+into that slot, while Enter still inserts the language's default.
+
 ## What a proposal is
 
 A slot declares the concept its children must be:
@@ -190,6 +194,7 @@ outlive the caret that justified it, and no action has to remember to dismiss it
 | Key | Effect | `EditorKey` |
 | --- | --- | --- |
 | Ctrl+Space | open the list for the slot or property at the caret | `ControlSpace` |
+| click `+` | open the legal node list for an empty slot or the end of a collection | pointer |
 | (none) | the list also opens by itself when the caret arrives in a property whose type names its values | — |
 | Up / Down | move the highlight, wrapping at both ends | `Up` / `Down` |
 | Enter / Tab | take the highlighted item: create the concept, or write the symbol | `Enter` / `Tab` |

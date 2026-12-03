@@ -4,7 +4,7 @@ namespace Projectional.TextGen;
 /// <remarks>
 /// <para>
 /// <para>
-/// Eighteen concepts, and the shape is MPS': one document holds any number of <em>generators</em>, each generator maps
+/// Nineteen concepts, and the shape is MPS': one document holds any number of <em>generators</em>, each generator maps
 /// concepts to templates, and a template is a list of parts. A language therefore declares as many generators as it
 /// has targets - the same rule table as JSON, as C#, as a second C# version - which is why the document's root is a
 /// list of them and not a single generator.
@@ -43,6 +43,9 @@ public static class TextGenConceptKeys
 
     /// <summary>A property's value, emitted as stored.</summary>
     public const string Property = "TextGen.Property";
+
+    /// <summary>A property's value, with continuation lines indented.</summary>
+    public const string IndentedProperty = "TextGen.IndentedProperty";
 
     /// <summary>A property of the node that holds the node being expanded.</summary>
     public const string Parent = "TextGen.Parent";

@@ -43,7 +43,7 @@ public sealed class SampleTableVariantTests
     }
 
     [Fact]
-    public void AnEmptyRulesetReadAsATableShowsItsHeaderAndTheAddRowAffordance()
+    public void AnEmptyRulesetSnapshotShowsItsHeaderWithoutEditorAffordances()
     {
         var model = RulesLanguage.NewProject().NewModel("rules");
         var ruleset = model.NewNode(RulesConceptKeys.Ruleset);
@@ -58,10 +58,12 @@ public sealed class SampleTableVariantTests
 
 
 
-                   rule   then when
-                   + rule
+                   rule then when
             """,
             LayoutSnapshot.Render(model, Notations, width: 60, AsTable));
+
+        var table = Assert.Single(new EditorTreeBuilder(Notations, choice: AsTable).Build(ruleset).Cells().OfType<TableCell>());
+        Assert.Contains(table.Content, cell => cell is AddRowCell);
     }
 
     [Fact]

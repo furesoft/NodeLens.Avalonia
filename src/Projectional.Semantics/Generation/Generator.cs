@@ -152,6 +152,10 @@ public sealed class Generator
                     Emit(node, property.Slot, PropertyOf(node, property.Slot));
                     break;
 
+                case IndentedPropertyPart property:
+                    EmitIndentedProperty(node, property.Slot);
+                    break;
+
                 case ParentPart parent:
                     EmitParentProperty(node, parent);
                     break;
@@ -379,6 +383,14 @@ public sealed class Generator
         }
 
         Emit(holder, part.Slot, holder.GetOrNull(part.Slot) ?? string.Empty);
+    }
+
+    private void EmitIndentedProperty(Node node, string slot)
+    {
+        var value = PropertyOf(node, slot);
+        var continuationIndent = new string(' ', _indent * IndentWidth);
+
+        Emit(node, slot, value.Replace("\n", $"\n{continuationIndent}", StringComparison.Ordinal));
     }
 
     /// <summary>What <paramref name="part"/>'s reference says: its target's name, or its stand-in text.</summary>

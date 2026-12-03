@@ -26,6 +26,9 @@ Projectional.Core -> Language -> Projection -> Editing -> Avalonia -> Workbench
 | `App` | the process's `Application`: creates `MainWindow` for a desktop lifetime and `WorkbenchView` for a single view |
 | `samples/web-app` | the browser head: `Program.Main`, `wwwroot/index.html`, `wwwroot/main.js` |
 
+The shell starts with an empty document area in both heads. A document opens only when the user explicitly opens a file,
+language or example.
+
 The extraction is the ADR 0015 shape taken one step early but kept in the app: `WorkbenchView` is not yet the
 library's `ShellView` (it still lives beside the workbench's own documents, modules and dialogs). When the M6
 extraction lands, the browser consumes the library control unchanged.
@@ -94,8 +97,8 @@ on GitHub Pages.
 ## Tests
 
 The headless suite is unchanged (`dotnet test` covers every layer the browser reuses). There is **no automated
-browser test**: the published page is checked by hand - it paints, the menus open, `Recent`/`Save` come from
-`localStorage`, and the examples open.
+browser test**: the published page is checked by hand - it paints with no document open, the menus open,
+`Recent`/`Save` come from `localStorage`, and the examples open.
 
 ## Where the code is
 

@@ -34,6 +34,7 @@ public sealed class EditorTreeBuilder
     private readonly IReadOnlySet<NodeId>? _collapsed;
     private readonly TypeRegistry _types;
     private readonly bool _annotations;
+    private readonly bool _addNodeAffordances;
 
     // What a previous build already produced, so a rebuild can hand back the subtrees the change did not touch.
     private readonly ProjectionCache _cache = new();
@@ -60,13 +61,15 @@ public sealed class EditorTreeBuilder
     /// <em>example</em> rather than as a state of the editor turns it off, and the cell is then not built rather than
     /// built empty - the notation around it (a colon, its spaces) belongs to the annotation and goes with it.
     /// </param>
+    /// <param name="addNodeAffordances">Whether to include the editor-only controls for adding children.</param>
     public EditorTreeBuilder(
         NotationRegistry notations,
         ICellEmphasis? emphasis = null,
         INotationChoice? choice = null,
         IReadOnlySet<NodeId>? collapsed = null,
         TypeRegistry? types = null,
-        bool annotations = true)
+        bool annotations = true,
+        bool addNodeAffordances = true)
     {
         ArgumentNullException.ThrowIfNull(notations);
         _notations = notations;
@@ -75,6 +78,7 @@ public sealed class EditorTreeBuilder
         _collapsed = collapsed;
         _types = types ?? TypeRegistry.Empty;
         _annotations = annotations;
+        _addNodeAffordances = addNodeAffordances;
     }
 
     /// <summary>Builds the tree for <paramref name="node"/>, rebuilding every projection.</summary>
@@ -639,7 +643,10 @@ public sealed class EditorTreeBuilder
             emptyText,
             items,
             separators,
-            spacing);
+            spacing,
+            !_addNodeAffordances || children.Count == 0
+                ? null
+                : new AddNodeCell(CellAddress.OfElement(node.Id, slot, children.Count), slot, "Add"));
     }
 
     /// <summary>
@@ -695,7 +702,8 @@ public sealed class EditorTreeBuilder
             headers,
             built,
             CellAddress.OfSlot(node.Id, slot),
-            notation.HeaderFill);
+            notation.HeaderFill,
+            _addNodeAffordances);
     }
 
     /// <summary>Projects one column of one row, which is a property, a single child or a reference of the row.</summary>

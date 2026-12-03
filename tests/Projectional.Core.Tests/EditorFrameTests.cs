@@ -165,7 +165,7 @@ public sealed class EditorFrameTests
         var frame = Frame(layout, rule, new LayoutSize(41, 5), 0, 0);
         var run = frame.TextRuns.Single(candidate => candidate.Cell is ChildCell { Slot: "extends", IsEmpty: true });
 
-        Assert.Equal("<empty>", run.Text);
+        Assert.Equal("+ <empty>", run.Text);
         Assert.Equal(TextStyleKind.Placeholder, run.Style);
     }
 

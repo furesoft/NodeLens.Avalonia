@@ -114,7 +114,8 @@ public static class EditorLowering
                 Required(cell, "slot"),
                 EmptyText(cell),
                 Spacing(cell),
-                IsTrue(cell, "stacked")),
+                IsTrue(cell, "stacked"),
+                Gaps(cell)),
             EditorConceptKeys.Collection => ed.Collection(
                 Required(cell, "slot"),
                 cell.GetChild("separator") is { } separator ? LowerInline(separator, conceptKey) : null,
@@ -194,6 +195,11 @@ public static class EditorLowering
 
     private static int Spacing(Node cell) =>
         int.TryParse(cell.GetOrNull("spacing"), out var spacing) ? spacing : 1;
+
+    private static ListGap Gaps(Node cell) =>
+        Enum.TryParse<ListGap>(cell.GetOrNull("gaps"), out var gaps)
+            ? gaps
+            : ListGap.None;
 
     /// <summary>
     /// The side of a picture's box, in layout units; zero when the notation left it out.

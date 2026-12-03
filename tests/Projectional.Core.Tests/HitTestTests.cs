@@ -12,8 +12,8 @@ namespace Projectional.Core.Tests;
 /// </summary>
 /// <remarks>
 /// The fixture is the rule-with-three-steps document of the viewport tests, in monospace. Its header
-/// row reads <c>rule unnamed as &lt;none&gt; {</c>, so <c>unnamed</c> occupies columns 5 to 12 and the
-/// third step sits at column 28 with its detail slot from 34 to 41.
+/// row reads <c>rule unnamed as &lt;none&gt; {</c>; slot hit tests use the cell's laid-out bounds so
+/// projection affordances do not make their coordinates stale.
 /// </remarks>
 public sealed class HitTestTests
 {
@@ -67,8 +67,12 @@ public sealed class HitTestTests
     public void AClickOnAnEmptySlotStandsAtItsOnlyOffset()
     {
         var (layout, _, last) = Layout();
+        var detail = Assert.Single(
+            layout.Tree.Cells().OfType<ChildCell>(),
+            cell => cell.Address.Owner == last.Id && cell.Slot == "detail");
+        var bounds = layout.BoundsOf(detail)!.Value;
 
-        var hit = Hit(layout, 37.5, 1.5);
+        var hit = Hit(layout, bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
 
         Assert.Equal(CellAddress.OfSlot(last.Id, "detail"), hit!.Value.Address);
         Assert.Equal(0, hit.Value.Offset);

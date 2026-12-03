@@ -197,10 +197,10 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
                 HttpFlowLanguage.Concepts,
                 HttpFlowLanguage.CreateNotations(HttpFlowLanguage.Concepts),
                 HttpFlowLanguage.Constraints,
-                IntentionLowering.CreateProvider([], HttpFlowLanguage.Concepts),
+                HttpFlowLanguage.Intentions,
                 HttpFlowLanguage.Generators,
                 scopes: HttpFlowLanguage.Scopes,
-                description: "A request-chain DSL that generates executable httpyac files."),
+                description: "A request-chain DSL that generates executable httpyac files and Bruno OpenCollection YAML."),
         };
 
         /// <summary>Every language the shell ships, which is what a documentation set starts from.</summary>
