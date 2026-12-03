@@ -1,5 +1,6 @@
 using Projectional.Languages;
 using Projectional.Projection;
+using Projectional.Samples.HttpFlow;
 using Projectional.Workbench;
 using Xunit;
 
@@ -26,6 +27,25 @@ public sealed class ProjectExplorerTests
 
         // The explorer is the project, not a second tab strip: the tab strip and the title bar already say what is open.
         Assert.Empty(ProjectExplorer.Of([tab], [], NothingCollapsed));
+    }
+
+    [Fact]
+    public void AnOpenHttpFlowDocumentShowsItsShippedLanguageButNotTheDocument()
+    {
+        var workbenchLanguage = new WorkbenchLanguage();
+        using var tab = new DocumentTab(
+            HttpFlowLanguage.NewDemoModel(),
+            workbenchLanguage.Notations,
+            MonospaceTextMeasure.Instance);
+
+        var rows = ProjectExplorer.Of(
+            [tab],
+            workbenchLanguage.ForProjectExplorer([tab]),
+            NothingCollapsed);
+
+        Assert.Equal(["Languages", HttpFlowLanguage.Name], rows.Select(row => row.Text));
+        Assert.DoesNotContain(rows, row => row.Document is not null);
+        Assert.False(rows.Single(row => row.Kind == ProjectNode.Project).HasChildren);
     }
 
     [Fact]

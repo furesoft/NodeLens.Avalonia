@@ -9,8 +9,8 @@ namespace Projectional.Workbench;
 /// <remarks>
 /// <para>
 /// The outline answers "what is this document made of"; this answers the question one level above it - which
-/// documents are open, and which files the languages opened from a folder ship - so the two sit beside each
-/// other instead of walking the same model twice.
+/// documents are open, and which files the languages opened from a folder ship. A shipped language is also listed
+/// when an open document is written in it, without listing that document as a second tab row.
 /// </para>
 /// <para>
 /// Only a language's folders are read from disk, and they are read every time the rows are built: a file added
@@ -44,7 +44,10 @@ internal static class ProjectExplorer
 
     /// <summary>The key of one project's row.</summary>
     /// <param name="language">The project.</param>
-    internal static string ProjectKey(LanguageProject language) => "project:" + language.Directory;
+    internal static string ProjectKey(LanguageProject language) =>
+        language.Directory.Length == 0
+            ? "project:shipped:" + language.Name
+            : "project:" + language.Directory;
 
     /// <summary>The key of one folder's row.</summary>
     /// <param name="directory">The project's folder.</param>
@@ -82,7 +85,7 @@ internal static class ProjectExplorer
 
     /// <summary>The rows, in the order the explorer draws them.</summary>
     /// <param name="documents">The open documents, which is only how a file row learns it is open - the explorer lists the project, not the tabs.</param>
-    /// <param name="languages">The language projects this window has opened, in the order they joined.</param>
+    /// <param name="languages">The opened projects and shipped languages represented by open documents.</param>
     /// <param name="collapsed">The keys of the nodes drawn shut.</param>
     internal static IReadOnlyList<ProjectEntry> Of(
         IReadOnlyList<DocumentTab> documents,
@@ -159,6 +162,11 @@ internal static class ProjectExplorer
     /// </remarks>
     private static IEnumerable<(string Folder, IReadOnlyList<string> Files)> FoldersOf(string directory)
     {
+        if (directory.Length == 0)
+        {
+            yield break;
+        }
+
         foreach (var folder in Folders)
         {
             var path = Path.Combine(directory, folder);

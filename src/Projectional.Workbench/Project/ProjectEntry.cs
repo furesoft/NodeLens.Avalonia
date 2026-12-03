@@ -81,7 +81,7 @@ internal sealed record ProjectEntry
     /// </remarks>
     internal string? Folder { get; }
 
-    /// <summary>The language module the row belongs to, or <see langword="null"/> for a heading and for a document whose language has no folder.</summary>
+    /// <summary>The language module the row belongs to, or <see langword="null"/> for a heading or standalone document.</summary>
     /// <remarks>
     /// The row carries it because "which module is this" is a fact the tree already had in hand when it built the row,
     /// and a shell that had to work it out again would answer from the selection - which is a different question the
@@ -119,7 +119,8 @@ internal sealed record ProjectEntry
     internal bool IsBold => Kind is ProjectNode.Group or ProjectNode.Project;
 
     /// <summary>Whether the row can be opened and closed, which is what draws a chevron.</summary>
-    internal bool HasChildren => Kind is ProjectNode.Group or ProjectNode.Project or ProjectNode.Folder;
+    internal bool HasChildren => Kind is ProjectNode.Group or ProjectNode.Folder
+        || Kind is ProjectNode.Project && Module is { Directory.Length: > 0 };
 
     /// <summary>Whether the row is a folder, which is drawn with a folder icon.</summary>
     internal bool IsFolder => Kind is ProjectNode.Folder;

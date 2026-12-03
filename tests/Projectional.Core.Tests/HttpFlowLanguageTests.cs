@@ -29,6 +29,13 @@ public sealed class HttpFlowLanguageTests
         Assert.Contains("Store: token", projection, StringComparison.Ordinal);
         Assert.Contains("Response contains projectional-demo", projection, StringComparison.Ordinal);
 
+        var export = projection.IndexOf("Store: token = $.json.username", StringComparison.Ordinal);
+        var nextRequest = projection.IndexOf("Request: GetCustomers", StringComparison.Ordinal);
+
+        Assert.True(export >= 0);
+        Assert.True(nextRequest > export);
+        Assert.Contains("\n\n", projection[export..nextRequest], StringComparison.Ordinal);
+
         var generated = new Generator().Generate(model.Roots[0], HttpFlowTextGenerators.Httpyac).Text;
 
         Assert.Contains("POST https://httpbin.org/anything/login", generated, StringComparison.Ordinal);

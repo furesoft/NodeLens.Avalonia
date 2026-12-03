@@ -10,7 +10,11 @@ internal static class HttpFlowNotations
 
         notations.Add(HttpFlowConceptKeys.ApiCollection, ed => ed.Sequence(
             ed.Line(ed.Keyword("API"), ed.Space, ed.Property("name")),
-            ed.Indent(ed.Children(HttpFlowLanguage.RequestsSlot, "+ Request", stacked: true))));
+            ed.Indent(ed.Children(
+                HttpFlowLanguage.RequestsSlot,
+                "+ Request",
+                stacked: true,
+                gaps: ListGap.BetweenGroups))));
 
         notations.Add(HttpFlowConceptKeys.Request, ed => ed.Sequence(
             ed.Line(ed.Keyword("Request:"), ed.Space, ed.Property("name")),

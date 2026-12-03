@@ -438,6 +438,39 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     /// <summary>The languages opened from a folder, in the order they joined.</summary>
     internal IReadOnlyList<LanguageProject> Opened => _opened;
 
+    /// <summary>The opened projects and shipped languages represented by the open documents.</summary>
+    /// <param name="documents">The open documents.</param>
+    internal IReadOnlyList<LanguageProject> ForProjectExplorer(IReadOnlyList<DocumentTab> documents)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+
+        var languages = new List<LanguageProject>(_opened);
+
+        foreach (var document in documents)
+        {
+            if (document.Model.Roots.Count == 0)
+            {
+                continue;
+            }
+
+            var root = document.Model.Roots[0].Concept.Key;
+
+            if (_opened.Any(project => project.Concepts.TryGet(root, out _)))
+            {
+                continue;
+            }
+
+            var shipped = ShippedLanguages.Everything.FirstOrDefault(project => project.Concepts.TryGet(root, out _));
+
+            if (shipped is not null && !languages.Contains(shipped))
+            {
+                languages.Add(shipped);
+            }
+        }
+
+        return languages;
+    }
+
     /// <summary>Reads <paramref name="text"/> with the importers of the opened languages, in the order they joined.</summary>
     /// <param name="name">The document name to give the model the text becomes.</param>
     /// <param name="text">The file's text, as the shell read it.</param>

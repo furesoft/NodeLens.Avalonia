@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using Dock.Avalonia.Controls;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Core;
 
@@ -721,10 +722,21 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         // The status bar says where the caret is, so the control has to say when it moved.
         editor.SelectionChanged += OnCaretMoved;
 
-        var tab = _layout.Open(document.Title, ScrollSurface(editor));
-
+        var tab = _layout.CreateDocument(document.Title, ScrollSurface(editor));
         _documents.Add(document);
         _tabs.Add(document, tab);
+        _layout.Open(tab);
+
+        foreach (var tabStrip in Dock.GetVisualDescendants().OfType<DocumentTabStrip>())
+        {
+            if (tabStrip.ItemsSource is { } itemsSource)
+            {
+                tabStrip.SetCurrentValue(ItemsControl.ItemsSourceProperty, null);
+                tabStrip.SetCurrentValue(ItemsControl.ItemsSourceProperty, itemsSource);
+            }
+
+            tabStrip.InvalidateMeasure();
+        }
 
         ShowProblems();
         ShowOutput();
@@ -1411,7 +1423,7 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// </remarks>
     private void ShowProject()
     {
-        var rows = ProjectExplorer.Of(_documents.Documents, _language.Opened, _collapsed);
+        var rows = ProjectExplorer.Of(_documents.Documents, _language.ForProjectExplorer(_documents.Documents), _collapsed);
 
         ProjectList.ItemsSource = rows;
 
@@ -1420,7 +1432,7 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         ProjectList.SelectedItem = rows.FirstOrDefault(row => ReferenceEquals(row.Document, _documents.Active));
 
         // Nothing to configure when no module is open: the entry says so rather than opening a dialog about nothing.
-        ProjectView.ModuleSettings.IsEnabled = CommandModule() is not null;
+        ProjectView.ModuleSettings.IsEnabled = CommandModule() is { Directory.Length: > 0 };
     }
 
     /// <summary>Closes every aspect folder of every opened language, so the tree lists what a language is made of.</summary>
