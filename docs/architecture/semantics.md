@@ -112,3 +112,34 @@ and a failure is a result rather than an exception escaping the host.
 | Constraints | incremented via dependency sets, batched |
 | Generation | per subtree, on demand, cached by node version |
 | Interpretation | always explicit, never cached |
+| Checks | **full, every change** - nothing reused between keystrokes |
+
+### What a full recheck costs
+
+The table above states the discipline each pass is *written* to. It is not a status report, and the last row is the
+one that is not incremental: `EditorSession` does not run the checks at all - the host does, and the shell's
+`PublishFindings` runs `CheckSet.Find(document.Model)` over the whole document on every `OnDocumentChanged`, because
+a finding describes the model and an edit is the one moment it is certainly wrong. Ten standard checks mean ten
+separate `NodeWalk.Of(model)` traversals per keystroke.
+
+Measured in Release (`dotnet run -c Release --project tools/Projectional.Benchmarks`, best of five), milliseconds:
+
+| 40 001 nodes (rules) | 7 501 nodes (features) | |
+| --- | --- | --- |
+| 0.7 | 1.5 | `rebuild` - the tree again after a change to one node |
+| 11.5 | 2.4 | `constraints`, whole document |
+| 58.8 | 24.1 | `checks`, whole document |
+| 116.6 | 5.7 | `layout` - a **full** build, which a keystroke does not pay |
+
+Read the last two rows together before ordering anything by them. `layout` is the largest number in the table and
+the *smallest* share of a keystroke: the tree is cached, so a change to one node rebuilds in 0.7 ms at 40 001 nodes
+and the whole layout figure describes a cold build. What a keystroke actually pays on top of that rebuild is the
+constraints and the checks, and the checks are 5.1x the constraints at 40 001 nodes and 10x at 7 501 - because the
+constraints walk once and the checks walk ten times.
+
+That limit is structural, not laziness. `ICheck.Find(Model)` is whole-model by contract: `DuplicateNameCheck` cannot
+answer before it has seen every name, so a clean subtree's findings cannot be reused without splitting each check
+into a collect pass and a report pass - which is exactly the split the contract declines to have, because a check
+that is not asked to describe one node also cannot report a node out of document order. Reuse therefore needs a
+declared locality (does this check read one subtree or the whole model?) before it needs a dependency set, and the
+first walk to remove is the tenth one, not the only one.
