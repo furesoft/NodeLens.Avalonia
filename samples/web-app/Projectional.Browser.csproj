@@ -35,6 +35,7 @@
     -->
     <EmbeddedResource Include="..\..\samples\declared-atlas\**\*.mps" LogicalName="Examples/declared-atlas/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\samples\declared-expressions\**\*.mps" LogicalName="Examples/declared-expressions/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\samples\declared-httpflow\**\*.mps" LogicalName="Examples/declared-httpflow/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\samples\declared-invoice\**\*.mps" LogicalName="Examples/declared-invoice/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\samples\declared-pipeline\**\*.mps" LogicalName="Examples/declared-pipeline/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\samples\declared-units\**\*.mps" LogicalName="Examples/declared-units/%(RecursiveDir)%(Filename)%(Extension)" />
