@@ -104,7 +104,6 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         // folder is written in it, so a shell that does not declare it cannot open the file an author writes to
         // teach the shell a format.
         .. ImportLanguage.ConceptDeclarations,
-        .. HttpFlowLanguage.ConceptDeclarations,
     ];
 
     /// <summary>Builds the set every shell starts with.</summary>
@@ -190,17 +189,6 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
                 IntentionLowering.CreateProvider([], BehaviourLanguage.Concepts),
                 []),
 
-            [HttpFlowLanguage.Name] = LanguageProject.Shipped(
-                HttpFlowLanguage.Name,
-                version: null,
-                HttpFlowLanguage.ConceptDeclarations,
-                HttpFlowLanguage.Concepts,
-                HttpFlowLanguage.CreateNotations(HttpFlowLanguage.Concepts),
-                HttpFlowLanguage.Constraints,
-                HttpFlowLanguage.Intentions,
-                HttpFlowLanguage.Generators,
-                scopes: HttpFlowLanguage.Scopes,
-                description: "A request-chain DSL that generates executable httpyac files and Bruno OpenCollection YAML."),
         };
 
         /// <summary>Every language the shell ships, which is what a documentation set starts from.</summary>
@@ -233,7 +221,7 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     internal static ScopeProviderRegistry Scopes { get; } = ScopeProviderRegistry.Empty
         .With(CSharpScopes.Registry)
         .With(Projectional.Expressions.Scopes.ExpressionsScopes.Registry)
-        .With(HttpFlowLanguage.Scopes);
+        .With(HttpFlowScopes.Registry);
 
     /// <summary>The typing rules a document of <paramref name="language"/> claims typed text with.</summary>
     /// <param name="language">The language the document is written in.</param>
@@ -282,8 +270,8 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        return project.Concepts.TryGet(HttpFlowConceptKeys.Request, out _)
-            ? project.Scopes.With(HttpFlowLanguage.Scopes)
+        return project.Concepts.TryGet(HttpFlowScopes.VariableHeader, out _)
+            ? project.Scopes.With(HttpFlowScopes.Registry)
             : project.Scopes;
     }
 
@@ -309,7 +297,6 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         return model.Roots[0].Concept.Key switch
         {
             var key when SampleConceptKeys.Contains(key) => RulesTextGenerators.All,
-            HttpFlowConceptKeys.ApiCollection => HttpFlowLanguage.Generators,
             _ => [],
         };
     }
@@ -741,7 +728,6 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         IntentionNotations.AddTo(notations);
         TestingNotations.AddTo(notations);
         ImportNotations.AddTo(notations);
-        AddNotations(notations, HttpFlowLanguage.CreateNotations(concepts));
 
         return notations;
     }

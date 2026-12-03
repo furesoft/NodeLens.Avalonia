@@ -1,4 +1,5 @@
 using Projectional.Languages;
+using Projectional.Persistence;
 using Projectional.Projection;
 using Projectional.Samples.HttpFlow;
 using Projectional.Workbench;
@@ -30,11 +31,19 @@ public sealed class ProjectExplorerTests
     }
 
     [Fact]
-    public void AnOpenHttpFlowDocumentShowsItsShippedLanguageButNotTheDocument()
+    public void AnOpenHttpFlowDocumentShowsItsProjectWithTheAspectsItsFolderHasButNotTheDocument()
     {
         var workbenchLanguage = new WorkbenchLanguage();
+        var catalogue = ExampleProjects.Catalogue(Path.Combine(AppContext.BaseDirectory, ExampleProjects.Folder));
+        var example = catalogue.Single(candidate => candidate.Name == HttpFlowScopes.Name);
+        var opened = ExampleProjects.Load(workbenchLanguage, ExampleProjects.Needed(example, catalogue), out var refused);
+
+        Assert.Empty(refused);
+
+        var project = opened[^1];
+
         using var tab = new DocumentTab(
-            HttpFlowLanguage.NewDemoModel(),
+            ModelFile.Load(project.NewProject(), Path.Combine(project.Directory, "customer-api.mps")),
             workbenchLanguage.Notations,
             MonospaceTextMeasure.Instance);
 
@@ -43,9 +52,19 @@ public sealed class ProjectExplorerTests
             workbenchLanguage.ForProjectExplorer([tab]),
             NothingCollapsed);
 
-        Assert.Equal(["Languages", HttpFlowLanguage.Name], rows.Select(row => row.Text));
+        Assert.Equal(["Languages", HttpFlowScopes.Name], rows.Select(row => row.Text).Take(2));
+
+        // The complaint this test exists for: a language whose definition is compiled shows its name with nothing
+        // under it - a project with no structure, no editor, no intentions - because there is no folder to draw.
+        Assert.True(rows.Single(row => row.Kind == ProjectNode.Project).HasChildren);
+
+        foreach (var folder in new[] { "structure", "editor", "intentions", "accessory" })
+        {
+            Assert.Contains(rows, row => row.Kind == ProjectNode.Folder && row.Text == folder);
+        }
+
+        // And the document is what the tab strip already says is open, never a row of the project.
         Assert.DoesNotContain(rows, row => row.Document is not null);
-        Assert.False(rows.Single(row => row.Kind == ProjectNode.Project).HasChildren);
     }
 
     [Fact]

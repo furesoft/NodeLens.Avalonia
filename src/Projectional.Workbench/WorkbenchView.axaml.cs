@@ -3585,14 +3585,22 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     {
         _error = null;
 
-        OpenDocument(
-            HttpFlowLanguage.NewDemoModel(),
-            _language.Notations,
-            typing: WorkbenchLanguage.Typing,
-            scopes: WorkbenchLanguage.Scopes);
+        // The demo is a language project now, so it opens the folder rather than building a model by hand: its
+        // concepts, its notation and its intentions are documents a user reads and edits, the way the other examples
+        // are. Only the scope a chain needs is C# beside the folder.
+        var example = Examples.FirstOrDefault(
+            candidate => string.Equals(candidate.Name, HttpFlowScopes.Name, StringComparison.Ordinal));
 
-        _error = "Opened the HTTPFlow request-chain demo.";
-        UpdateStatus();
+        if (example is null)
+        {
+            _error = $"The {HttpFlowScopes.Name} example is not beside this build, so there is no project to open.";
+
+            UpdateStatus();
+
+            return;
+        }
+
+        OpenExample(example);
     }
 
     /// <summary>Fills the examples submenu with one entry per example a build placed beside the executable.</summary>
