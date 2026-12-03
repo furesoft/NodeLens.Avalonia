@@ -166,9 +166,11 @@ public static class IntentionLowering
         if (Optional(action, IntentionLanguage.InsertSlot) is { } slot)
         {
             // A named slot is the slot of the node around the caret: "add one of these to the request I am in" is
-            // about the holder, so a caret on any of its children still means the same thing.
+            // about the holder, so a caret on any of its children still means the same thing. The node goes after the
+            // ones already there, which is what "add" means in a list and is also the empty slot's only position -
+            // `AddChildAction` is deliberately for an empty slot alone, so it cannot be the action that appends.
             return context => HolderOf(context, subjectKey, slot, concept) is { } holder
-                ? new AddChildAction(holder.Id, slot, conceptKey, presets)
+                ? new InsertNamedNodeAction(holder.Id, slot, holder.GetChildren(slot).Count, conceptKey, presets)
                 : null;
         }
 
