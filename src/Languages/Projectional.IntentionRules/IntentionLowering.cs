@@ -72,9 +72,18 @@ public static class IntentionLowering
                 ? EditSafety.Destructive
                 : EditSafety.Plain;
 
-            // An insert only means something on an empty slot; anywhere else the offer would come back rejected.
+            // An insert either fills the empty slot at the caret, or - when it names one - the slot of the node the
+            // caret stands in. In the second case the rule's concept names that holder rather than the caret's own
+            // node, so the entry is offered everywhere and the place decides - otherwise a caret on a request's
+            // header, which is a caret in that request, would be filtered out before the place is ever asked.
+            var insertSlot = action.Concept.Key == IntentionConceptKeys.Insert
+                ? Optional(action, IntentionLanguage.InsertSlot)
+                : null;
+
             Func<IntentionContext, bool>? place = action.Concept.Key switch
             {
+                IntentionConceptKeys.Insert when insertSlot is not null
+                    => InsertPlace(action, insertSlot, subject, concepts),
                 IntentionConceptKeys.Insert => context => context.Place is { } at && at.IsEmptySlot,
                 IntentionConceptKeys.Extract => Extractable(action),
                 _ => null,
@@ -82,7 +91,7 @@ public static class IntentionLowering
 
             entries.Add(new DeclaredIntention(
                 new Intention(id, label, description, Create(action, label, subject, concepts), safety: safety),
-                conceptKey,
+                insertSlot is null ? conceptKey : null,
                 place));
         }
 
@@ -170,13 +179,33 @@ public static class IntentionLowering
             : null;
     }
 
+    /// <summary>Whether the caret stands in a node of the rule's concept that can take one of its concept in the named slot.</summary>
+    /// <remarks>
+    /// The concept the rule names is the <em>holder</em> here, not the caret's own node: a caret on a request's header is
+    /// still a caret in that request, which is the meaning the compiled HTTPFlow provider had and the one the rules state.
+    /// </remarks>
+    private static Func<IntentionContext, bool> InsertPlace(
+        Node action,
+        string slot,
+        Concept? subject,
+        ConceptRegistry concepts)
+    {
+        var conceptKey = Required(action, IntentionLanguage.ConceptSlot, "An insert has to name the concept to add in the slot.");
+
+        if (!concepts.TryGet(conceptKey, out var concept))
+        {
+            throw new ConceptDefinitionException($"An insert names '{conceptKey}', which is not a concept of this language.");
+        }
+
+        return context => HolderOf(context, subject?.Key, slot, concept) is not null;
+    }
+
     /// <summary>The nearest node around the caret whose concept is <paramref name="subjectKey"/> and which can hold one.</summary>
     /// <remarks>
     /// Only <see cref="Cardinality.One"/> asks whether the slot is free: a list takes another child whatever it already
     /// holds, while a slot that already holds a node would make the insertion a refusal the offer could have predicted.
     /// </remarks>
-    private static Node? HolderOf(IntentionContext context, string? subjectKey, string slot, Concept concept)
-    {
+    private static Node? HolderOf(IntentionContext context, string? subjectKey, string slot, Concept concept)    {
         for (var node = context.Node; node is not null; node = node.Parent)
         {
             if (subjectKey is not null && !node.Concept.IsKindOf(subjectKey))
