@@ -9,6 +9,9 @@ internal enum ProjectNode
     /// <summary>A language project opened from a folder.</summary>
     Project,
 
+    /// <summary>An open document in the workbench.</summary>
+    Document,
+
     /// <summary>One of a project's aspect folders, such as <c>structure</c>.</summary>
     Folder,
 

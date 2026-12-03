@@ -98,6 +98,7 @@ internal sealed record ProjectEntry
     {
         ProjectNode.Group => null,
         ProjectNode.Project => ProjectIcons.ProjectKey,
+        ProjectNode.Document => ProjectIcons.DocumentKey,
         ProjectNode.Folder => Folder ?? ProjectIcons.FolderKey,
         _ => Folder ?? ProjectIcons.FileKey,
     };

@@ -20,12 +20,17 @@ public sealed class ProjectExplorerTests
     }
 
     [Fact]
-    public void AnOpenDocumentIsNotARow()
+    public void AnOpenDocumentAppearsInTheDocumentsGroup()
     {
         using var tab = Tab("payroll");
 
-        // The explorer is the project, not a second tab strip: the tab strip and the title bar already say what is open.
-        Assert.Empty(ProjectExplorer.Of([tab], [], NothingCollapsed));
+        var rows = ProjectExplorer.Of([tab], [], NothingCollapsed);
+        var document = Assert.Single(rows, row => row.Kind == ProjectNode.Document);
+
+        Assert.Equal(["Documents", "payroll"], rows.Select(row => row.Text));
+        Assert.Same(tab, document.Document);
+        Assert.Equal(ProjectIcons.DocumentKey, document.Icon);
+        Assert.False(document.HasChildren);
     }
 
     [Fact]

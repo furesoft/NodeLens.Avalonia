@@ -4,7 +4,7 @@ using Projectional.Testing;
 namespace Projectional.Workbench;
 
 /// <summary>
-/// The rows of the project explorer: what is open, and what the opened languages are made of.
+/// The rows of the project explorer: open documents and what opened languages are made of.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,7 +15,7 @@ namespace Projectional.Workbench;
 /// <para>
 /// Only a language's folders are read from disk, and they are read every time the rows are built: a file added
 /// or deleted shows up the next time the panel is filled, which is the same rule the outline follows for the
-/// model. Open documents are the tab strip's own list, so the two cannot disagree about what is open.
+/// model. Open documents come from the tab strip's own list, so the two cannot disagree about what is open.
 /// </para>
 /// <para>
 /// <paramref name="collapsed"/> is the view state the rows are derived from - never mutated here. A node in it is
@@ -41,6 +41,9 @@ internal static class ProjectExplorer
 
     /// <summary>The key of the languages heading.</summary>
     internal const string LanguagesKey = "languages";
+
+    /// <summary>The key of the open documents heading.</summary>
+    internal const string DocumentsKey = "documents";
 
     /// <summary>The key of one project's row.</summary>
     /// <param name="language">The project.</param>
@@ -81,7 +84,7 @@ internal static class ProjectExplorer
     }
 
     /// <summary>The rows, in the order the explorer draws them.</summary>
-    /// <param name="documents">The open documents, which is only how a file row learns it is open - the explorer lists the project, not the tabs.</param>
+    /// <param name="documents">The open documents, shown in their own group and attached to matching language files.</param>
     /// <param name="languages">The language projects this window has opened, in the order they joined.</param>
     /// <param name="collapsed">The keys of the nodes drawn shut.</param>
     internal static IReadOnlyList<ProjectEntry> Of(
@@ -94,6 +97,18 @@ internal static class ProjectExplorer
         ArgumentNullException.ThrowIfNull(collapsed);
 
         var rows = new List<ProjectEntry>();
+
+        if (documents.Count > 0)
+        {
+            var documentsOpen = !collapsed.Contains(DocumentsKey);
+            rows.Add(new ProjectEntry("Documents", 0, ProjectNode.Group, DocumentsKey, documentsOpen));
+
+            if (documentsOpen)
+            {
+                rows.AddRange(documents.Select(document =>
+                    new ProjectEntry(document.Title, 1, ProjectNode.Document, document: document)));
+            }
+        }
 
         if (languages.Count == 0)
         {
