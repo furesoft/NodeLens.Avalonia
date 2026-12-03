@@ -44,6 +44,7 @@
                     <emptyText>&lt;none&gt;</emptyText>
                     <spacing>1</spacing>
                     <stacked>true</stacked>
+                    <gaps>None</gaps>
                   </properties>
                 </node>
                 <node id="e1000000-0000-4000-8000-000000000015" concept="Editor.Children" name="routes">
@@ -52,6 +53,7 @@
                     <emptyText>&lt;none&gt;</emptyText>
                     <spacing>1</spacing>
                     <stacked>true</stacked>
+                    <gaps>None</gaps>
                   </properties>
                 </node>
               </children>
