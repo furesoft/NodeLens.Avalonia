@@ -157,9 +157,10 @@ public static class IntentionLanguage
             IntentionConceptKeys.Insert,
             [
                 new PropertySlot(ConceptSlot, PropertyType.String, description: "The concept to put into the empty slot at the caret."),
+                new ChildSlot(PresetSlot, IntentionConceptKeys.Preset, Cardinality.Many),
             ],
             [IntentionConceptKeys.Action],
-            description: "Fills an empty slot with the named concept."),
+            description: "Fills an empty slot with the named concept, born with the values the rule lists."),
 
         new ConceptDeclaration(
             IntentionConceptKeys.Replace,

@@ -259,6 +259,34 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         return language.HasTyping ? language.Typing : Typing;
     }
 
+    /// <summary>The scopes a document of <paramref name="project"/> resolves its references with.</summary>
+    /// <param name="project">The opened language.</param>
+    /// <returns>Its own providers, with what this shell supplies for it.</returns>
+    /// <remarks>
+    /// <para>
+    /// A declared language states its scopes as rules, and a rule names one of the five places and optionally a target
+    /// concept - which is everything a scope usually is. One thing it cannot say is "the names written before this one":
+    /// HTTPFlow's chain reads the variable an *earlier* request exported, and no place reaches across its neighbours,
+    /// so the provider that does is C# beside the language rather than data in it
+    /// ([ADR 0014](../../docs/adr/0014-both-authoring-paths-are-permanent.md) names exactly this case).
+    /// </para>
+    /// <para>
+    /// It is installed here, when the shell opens a document of that project, and not inside the folder: a folder
+    /// carries data, and code reached into one would make a language project a package after all. The alternative - a
+    /// document that opened from the menu and behaved differently when it arrived as a file - is what this seam
+    /// exists to rule out.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="project"/> is <see langword="null"/>.</exception>
+    internal static ScopeProviderRegistry ScopesOf(LanguageProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+
+        return project.Concepts.TryGet(HttpFlowConceptKeys.Request, out _)
+            ? project.Scopes.With(HttpFlowLanguage.Scopes)
+            : project.Scopes;
+    }
+
     /// <summary>The text generators of the language <paramref name="model"/> is written in.</summary>
     /// <param name="model">The model, whose first root decides which language it belongs to.</param>
     /// <returns>The generators, or an empty list when the language declares none.</returns>

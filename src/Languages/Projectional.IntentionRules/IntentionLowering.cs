@@ -134,25 +134,7 @@ public static class IntentionLowering
                 $"'{wrapperKey}.{childSlot}' does not accept '{subject.Key}', so the wrap could never run.");
         }
 
-        var presets = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var preset in action.GetChildren(IntentionLanguage.PresetSlot))
-        {
-            var property = Required(preset, IntentionLanguage.PresetPropertySlot, "A preset has to name a property.");
-            var value = Required(preset, IntentionLanguage.PresetValueSlot, $"The preset '{property}' has to say what the wrapper starts with.");
-
-            if (!wrapper.Slots.OfType<PropertySlot>().Any(slot => slot.Name == property))
-            {
-                throw new ConceptDefinitionException(
-                    $"'{wrapperKey}' declares no property named '{property}', so a preset cannot set it.");
-            }
-
-            if (!presets.TryAdd(property, value))
-            {
-                throw new ConceptDefinitionException(
-                    $"Two presets of '{wrapperKey}' set '{property}'; the wrapper starts with one value.");
-            }
-        }
+        var presets = Presets(action, wrapper, $"a wrap of '{wrapperKey}'");
 
         // The wrapper's own key is resolved when the intention runs: a rule names concepts, and the node it wraps is
         // whatever the caret stands on, which no rule can know at load.
@@ -165,15 +147,52 @@ public static class IntentionLowering
     {
         var conceptKey = Required(action, IntentionLanguage.ConceptSlot, "An insert has to name the concept to add in the slot.");
 
-        if (!concepts.TryGet(conceptKey, out _))
+        if (!concepts.TryGet(conceptKey, out var concept))
         {
             throw new ConceptDefinitionException($"An insert names '{conceptKey}', which is not a concept of this language.");
         }
 
+        var presets = Presets(action, concept, $"an insert of '{conceptKey}'");
+
         // The slot is the caret's, not the rule's: "put one of these here" is about the empty place the user is in.
         return context => context.Place is { } place && place.IsEmptySlot
-            ? new AddChildAction(place.Address.Owner, place.Address.Slot!, conceptKey)
+            ? new AddChildAction(place.Address.Owner, place.Address.Slot!, conceptKey, presets)
             : null;
+    }
+
+    /// <summary>The values <paramref name="action"/>'s presets name, checked against the concept they set on.</summary>
+    /// <remarks>
+    /// A wrap and an insert both create a node the rule cannot address, so both let the rule say what the node starts
+    /// with. One reader keeps "a preset names a property the concept has and a value its type accepts" in one place; a
+    /// second copy would eventually let one body accept a value the other refuses.
+    /// </remarks>
+    private static Dictionary<string, string>? Presets(Node action, Concept concept, string owner)
+    {
+        IReadOnlyList<Node> declared = action.GetChildren(IntentionLanguage.PresetSlot);
+        var presets = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var preset in declared)
+        {
+            var property = Required(preset, IntentionLanguage.PresetPropertySlot, "A preset has to name a property.");
+            var value = Required(
+                preset,
+                IntentionLanguage.PresetValueSlot,
+                $"The preset '{property}' of {owner} has to say what the node starts with.");
+
+            if (concept.Slots.OfType<PropertySlot>().All(slot => slot.Name != property))
+            {
+                throw new ConceptDefinitionException(
+                    $"'{concept.Key}' declares no property named '{property}', so {owner} cannot set it.");
+            }
+
+            if (!presets.TryAdd(property, value))
+            {
+                throw new ConceptDefinitionException(
+                    $"Two presets of {owner} set '{property}'; the node starts with one value.");
+            }
+        }
+
+        return presets.Count == 0 ? null : presets;
     }
 
     private static Func<IntentionContext, EditAction?> Replace(Node action, Concept? subject, ConceptRegistry concepts)

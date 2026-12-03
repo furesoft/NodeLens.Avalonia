@@ -3490,7 +3490,22 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         {
             if (DocumentFile.TryLoad(file, language.NewProject(), out _) is { } model)
             {
-                OpenDocument(model, language.Notations, file, WorkbenchLanguage.Emphasis, WorkbenchLanguage.Typing);
+                // The project's own aspects, with what the shell supplies beside them: a document opened from a folder
+                // has to behave exactly like one created from the menu, and a scope a rule cannot state is installed
+                // here rather than left to whichever command opened the file.
+                OpenDocument(
+                    model,
+                    language.Notations,
+                    file,
+                    WorkbenchLanguage.Emphasis,
+                    WorkbenchLanguage.Typing,
+                    language.Types,
+                    language.Constraints,
+                    WorkbenchLanguage.ScopesOf(language),
+                    values: language.Values,
+                    intentions: language.Intentions,
+                    generators: language.Generators,
+                    checks: language.Checks);
             }
         }
     }
