@@ -22,6 +22,22 @@ public sealed class GeneratorTests
     }
 
     [Fact]
+    public void AnIndentedPropertyIndentsEveryContinuationLine()
+    {
+        var model = PayrollSample.NewSampleModel();
+        model.Roots[0].Set("name", "first\nsecond\nthird");
+        var templates = Registry().Add(RulesConceptKeys.Ruleset, TextTemplate.Of(
+            new IndentPart(TextTemplate.Of(
+                LineBreakPart.Instance,
+                new IndentedPropertyPart("name")))));
+
+        var result = Generate(templates, model.Roots[0]);
+
+        Assert.True(result.Succeeded, result.Failure?.Message);
+        Assert.Equal("\n  first\n  second\n  third", result.Text);
+    }
+
+    [Fact]
     public void AParentPartEmitsThePropertyOfTheNodeThatHolds()
     {
         // The reason the part exists: a table's key could name the columns it points at but never the table it hangs

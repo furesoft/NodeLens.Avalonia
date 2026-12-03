@@ -73,6 +73,7 @@
     <ProjectReference Include="..\..\src\Projectional.Intentions\Projectional.Intentions.csproj" />
     <ProjectReference Include="..\..\src\Projectional.Persistence\Projectional.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples\Projectional.Samples.csproj" />
+    <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples.HttpFlow\Projectional.Samples.HttpFlow.csproj" />
     <ProjectReference Include="..\..\src\Languages\Projectional.Structures\Projectional.Structures.csproj" />
     <ProjectReference Include="..\..\src\Projectional.Testing\Projectional.Testing.csproj" />
     <ProjectReference Include="..\..\src\Languages\Projectional.EvaluationRules\Projectional.EvaluationRules.csproj" />
@@ -92,6 +93,7 @@
     <None Include="..\..\samples\declared-units\**\*.mps" Link="Examples\declared-units\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <None Include="..\..\samples\declared-workflow\**\*.mps" Link="Examples\declared-workflow\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <None Include="..\..\samples\declared-atlas\**\*.mps" Link="Examples\declared-atlas\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Include="..\..\samples\declared-httpflow\**\*.mps" Link="Examples\declared-httpflow\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>

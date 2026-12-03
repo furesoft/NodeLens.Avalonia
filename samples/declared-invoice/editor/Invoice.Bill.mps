@@ -32,6 +32,7 @@
                     <emptyText>&lt;none&gt;</emptyText>
                     <spacing>0</spacing>
                     <stacked>true</stacked>
+                    <gaps>None</gaps>
                   </properties>
                 </node>
               </children>

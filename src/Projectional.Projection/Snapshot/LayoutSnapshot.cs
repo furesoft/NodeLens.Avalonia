@@ -75,7 +75,12 @@ internal static class LayoutSnapshot
         TypeRegistry? types,
         bool annotations = true) =>
         new CellLayouter(MonospaceTextMeasure.Instance).Layout(
-            new EditorTreeBuilder(notations, choice: choice, types: types, annotations: annotations).Build(node));
+            new EditorTreeBuilder(
+                notations,
+                choice: choice,
+                types: types,
+                annotations: annotations,
+                addNodeAffordances: false).Build(node));
 
     /// <summary>Renders a layout that has already been produced, e.g. the one an edit session holds.</summary>
     /// <param name="layout">The layout to draw.</param>
@@ -201,9 +206,32 @@ internal static class LayoutSnapshot
 
     private static void Draw(ISnapshotSink sink, CellLayout layout, int rowOffset, int width)
     {
+        var affordanceSpacing = new HashSet<EditorCell>();
+
+        for (var index = 1; index < layout.Cells.Count; index++)
+        {
+            if (layout.Cells[index].Cell is AddNodeCell
+                && layout.Cells[index - 1].Cell is SpaceCell spacing)
+            {
+                affordanceSpacing.Add(spacing);
+            }
+        }
+
         foreach (var placed in layout.Cells)
         {
-            if (CellText.Of(placed.Cell) is not { Length: > 0 } text)
+            if (placed.Cell is AddNodeCell || affordanceSpacing.Contains(placed.Cell))
+            {
+                continue;
+            }
+
+            var text = placed.Cell switch
+            {
+                ChildCell { IsEmpty: true } empty => empty.EmptyText,
+                CollectionCell { IsEmpty: true } empty => empty.EmptyText,
+                _ => CellText.Of(placed.Cell),
+            };
+
+            if (text.Length == 0)
             {
                 continue;
             }

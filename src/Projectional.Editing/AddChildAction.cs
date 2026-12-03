@@ -21,13 +21,20 @@ public sealed class AddChildAction : EditAction
     private readonly NodeId _owner;
     private readonly string _slot;
     private readonly string _conceptKey;
+    private readonly IReadOnlyDictionary<string, string>? _presets;
 
     /// <summary>Fills <paramref name="slot"/> of <paramref name="owner"/> with a node of <paramref name="conceptKey"/>.</summary>
     /// <param name="owner">The node that owns the empty slot.</param>
     /// <param name="slot">The child slot to fill, which must be empty when this runs.</param>
     /// <param name="conceptKey">The concept to create, which must conform to the slot.</param>
+    /// <param name="presets">
+    /// Values the new node is born with, or <see langword="null"/> when its defaults are the whole meaning. They travel
+    /// with the edit for the reason <see cref="WrapInAction"/> gives: the node does not exist until the action runs, so
+    /// its id cannot be addressed beforehand, and "add a starts-with assertion" has to be one undo step rather than an
+    /// insertion and a change.
+    /// </param>
     /// <exception cref="ArgumentException">An identifier is empty.</exception>
-    public AddChildAction(NodeId owner, string slot, string conceptKey)
+    public AddChildAction(NodeId owner, string slot, string conceptKey, IReadOnlyDictionary<string, string>? presets = null)
     {
         if (owner.IsEmpty)
         {
@@ -40,6 +47,7 @@ public sealed class AddChildAction : EditAction
         _owner = owner;
         _slot = slot;
         _conceptKey = conceptKey;
+        _presets = presets;
     }
 
     /// <summary>The node whose slot is filled.</summary>
@@ -50,6 +58,9 @@ public sealed class AddChildAction : EditAction
 
     /// <summary>The concept that is created.</summary>
     public string ConceptKey => _conceptKey;
+
+    /// <summary>The values the node is born with, or <see langword="null"/> when it has none.</summary>
+    public IReadOnlyDictionary<string, string>? Presets => _presets;
 
     /// <inheritdoc />
     public override bool SelectsLandedValue => true;
@@ -87,7 +98,19 @@ public sealed class AddChildAction : EditAction
                 $"'{_conceptKey}' cannot stand in slot '{_slot}', which accepts '{declared.ChildConceptKey}'.");
         }
 
+        if (NodePresets.Refusal(concept, _presets) is { } refusal)
+        {
+            return EditResult.Rejected(selection, refusal);
+        }
+
+        // One transaction around both, which is what makes it one undo step: without it the creation and each preset
+        // are journalled apart, and undo would take the kind back and leave a bare node standing.
+        using var transaction = owner.Model.BeginTransaction();
+
         var created = context.AddChild(owner, _slot, concept.Key);
+
+        NodePresets.Write(created, _presets);
+        transaction.Complete();
 
         return EditResult.Applied(Selection.At(CellAddress.OfElement(owner.Id, _slot, created.IndexInParent)));
     }

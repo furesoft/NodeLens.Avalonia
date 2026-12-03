@@ -74,6 +74,11 @@ outermost node emits nothing because nothing holds it, and the emitted character
 slot a load cannot check: the holding concept is not declared anywhere, so the check runs in the engine and names both
 concepts. The declared twin is `TextGen.Parent`, drawn as `^slot`.
 
+`IndentedPropertyPart` is the thirteenth: it emits a property as stored and adds the current template indentation after
+each embedded LF. Block-scalar formats such as Bruno's OpenCollection YAML need this to keep multiline JSON and text
+values inside their scalar. It is intentionally not invertible by `TemplateParser`: generated indentation cannot be
+distinguished from whitespace that belongs to the property.
+
 The walk is `Generator` in `Projectional.Semantics/Generation/`: it owns the indentation, a depth guard against a
 template that expands itself, and the **traceability map**. Every emitted stretch is recorded as a
 `GeneratedRegion(Node, Slot, Start, Length)`, and `GeneratedText.RegionAt(offset)` answers what wrote a character -

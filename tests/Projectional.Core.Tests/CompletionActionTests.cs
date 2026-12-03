@@ -42,6 +42,30 @@ public sealed class CompletionActionTests
             // Declaration order, so the first proposal is the first concept worth choosing.
             Assert.Equal(ExpressionsConceptKeys.Name, list.Selected?.ConceptKey);
         }
+
+    }
+
+    [Fact]
+    public void TheInlineAddAffordanceOffersAndAppendsACollectionChild()
+    {
+        var model = TestLanguage.NewModel();
+        var body = model.NewNode(TestLanguage.Body);
+        model.NewChild(body, "notes", TestLanguage.Note).Set("text", "first");
+
+        using var session = new EditorSession(body, TestNotations.Registry);
+
+        var addNode = Assert.Single(session.Tree.Cells().OfType<AddNodeCell>());
+        Assert.Equal("+ Add", addNode.Text);
+
+        session.Select(Selection.At(CaretPosition.At(addNode.Address, 0)));
+        session.Apply(KeyRouter.For(session, EditorKey.ControlSpace));
+
+        Assert.Equal(TestLanguage.Note, session.Completion?.Selected?.ConceptKey);
+
+        session.Apply(KeyRouter.For(session, EditorKey.Enter));
+
+        Assert.Equal(2, body.GetChildren("notes").Count);
+        Assert.Equal(TestLanguage.Note, body.GetChildren("notes")[1].Concept.Key);
     }
 
     [Fact]

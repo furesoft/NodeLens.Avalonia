@@ -63,6 +63,59 @@ public sealed class IntentionInsertChildTests
     }
 
     [Fact]
+    public void ANamedSlotAppendsToTheListOfTheNodeAroundTheCaret()
+    {
+        var model = RulesLanguage.NewProject().NewModel("rules");
+        var ruleset = model.NewNode(RulesConceptKeys.Ruleset);
+
+        model.AddRoot(ruleset);
+        ruleset.Set("name", "Payroll");
+
+        var first = model.NewChild(ruleset, RulesLanguage.RulesSlot, RulesConceptKeys.Rule);
+
+        using var session = new EditorSession(ruleset, RulesLanguage.CreateNotations(RulesLanguage.Concepts));
+
+        session.AddIntentions(
+            IntentionLowering.CreateProvider([Insert(RulesConceptKeys.Rule, RulesLanguage.RulesSlot)], RulesLanguage.Concepts),
+            IntentionSource.Language);
+
+        // The caret is in the rule, not the ruleset the entry names - and the rule is about the ruleset around it, so
+        // the list being filled is what makes the entry meaningful rather than what hides it.
+        Caret(session, first);
+
+        var offer = Assert.Single(IntentionList.For(session));
+
+        Assert.Equal(EditOutcome.Applied, session.Apply(offer).Outcome);
+
+        var rules = ruleset.GetChildren(RulesLanguage.RulesSlot);
+
+        Assert.Equal(2, rules.Count);
+        Assert.Same(first, rules[0]);
+    }
+
+    [Fact]
+    public void ANamedSlotIsAbsentWhereNoNodeAroundTheCaretHasIt()
+    {
+        var model = RulesLanguage.NewProject().NewModel("rules");
+        var ruleset = model.NewNode(RulesConceptKeys.Ruleset);
+
+        model.AddRoot(ruleset);
+        ruleset.Set("name", "Payroll");
+
+        var rule = model.NewChild(ruleset, RulesLanguage.RulesSlot, RulesConceptKeys.Rule);
+
+        using var session = new EditorSession(ruleset, RulesLanguage.CreateNotations(RulesLanguage.Concepts));
+
+        session.AddIntentions(
+            IntentionLowering.CreateProvider([Insert(RulesConceptKeys.Rule, "nothing")], RulesLanguage.Concepts),
+            IntentionSource.Language);
+
+        Caret(session, rule);
+
+        Assert.Empty(IntentionList.For(session));
+    }
+
+    [Fact]
     public void AConceptThatIsNotDeclaredIsRefusedAtLoad()
     {
         var exception = Assert.Throws<ConceptDefinitionException>(
@@ -71,7 +124,7 @@ public sealed class IntentionInsertChildTests
         Assert.Contains("Rules.Nothing", exception.Message, StringComparison.Ordinal);
     }
 
-    private static Node Insert(string conceptKey)
+    private static Node Insert(string conceptKey, string? slot = null)
     {
         var model = IntentionLanguage.NewProject().NewModel("insert");
         var rule = model.NewNode(IntentionConceptKeys.Rule);
@@ -83,6 +136,11 @@ public sealed class IntentionInsertChildTests
         var action = model.NewChild(rule, IntentionLanguage.ActionSlot, IntentionConceptKeys.Insert);
 
         action.Set(IntentionLanguage.ConceptSlot, conceptKey);
+
+        if (slot is not null)
+        {
+            action.Set(IntentionLanguage.InsertSlot, slot);
+        }
 
         return rule;
     }

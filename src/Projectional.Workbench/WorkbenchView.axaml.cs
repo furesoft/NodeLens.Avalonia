@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using Dock.Avalonia.Controls;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Core;
 
@@ -26,6 +27,7 @@ using Projectional.Languages;
 using Projectional.Persistence;
 using Projectional.Projection;
 using Projectional.Samples;
+using Projectional.Samples.HttpFlow;
 using Projectional.Samples.Checks;
 using Projectional.Samples.Intentions;
 using Projectional.Semantics;
@@ -268,14 +270,12 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         // The examples are data beside the executable, so their submenu is filled from the catalogue the same way.
         UpdateExampleMenu();
 
-        // Before the first tab exists: a session takes its clipboard when it is created, and the sample opens
-        // below.
+        // A session takes its clipboard when it is created.
         _clipboard = new AvaloniaClipboard(() => TopLevel.GetTopLevel(this)?.Clipboard);
 
         // Following the desktop is the choice the window starts with: opening light on a dark system looks
         // broken before the user has done anything.
         ApplyThemeChoice(ThemeVariant.Default);
-        OpenSample();
 
         // Tunnelling, because the editor control would otherwise see the key first and could claim it:
         // zoom is a property of the shell, not of one document.
@@ -490,11 +490,19 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
 
                 return ValueTask.CompletedTask;
             });
-        }        AddAsync("open", "Open", ShellCapability.OpenFiles, OpenDocumentAsync);
+        }
+
+        AddAsync("open", "Open", ShellCapability.OpenFiles, OpenDocumentAsync);
         AddAsync("open-language", "Open Language", ShellCapability.OpenFiles, OpenLanguageAsync);
         AddCommand("open-example", "Open Example", ShellCapability.OpenFiles, target =>
         {
             OpenExample((ExampleProject)target!);
+
+            return ValueTask.CompletedTask;
+        });
+        AddAction("open-httpflow", "Open HTTPFlow demo", ShellCapability.OpenFiles, () =>
+        {
+            OpenHttpFlowDemo();
 
             return ValueTask.CompletedTask;
         });
@@ -620,18 +628,6 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// </remarks>
     private async void RunCommand(string name, object? target = null) => await _commands.ExecuteAsync(name, target);
 
-    private void OpenSample()
-    {
-        var model = PayrollSample.NewSampleModel();
-
-        OpenDocument(
-            model,
-            _language.Notations,
-            emphasis: WorkbenchLanguage.Emphasis,
-            typing: WorkbenchLanguage.Typing,
-            scopes: WorkbenchLanguage.Scopes);
-    }
-
     /// <summary>Opens <paramref name="model"/> in a new tab, or brings its tab forward when it is already open.</summary>
     /// <remarks>
     /// Internal rather than private because the screenshot tool drives the shell through this seam: a picture of a
@@ -712,10 +708,21 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         // The status bar says where the caret is, so the control has to say when it moved.
         editor.SelectionChanged += OnCaretMoved;
 
-        var tab = _layout.Open(document.Title, ScrollSurface(editor));
-
+        var tab = _layout.CreateDocument(document.Title, ScrollSurface(editor));
         _documents.Add(document);
         _tabs.Add(document, tab);
+        _layout.Open(tab);
+
+        foreach (var tabStrip in Dock.GetVisualDescendants().OfType<DocumentTabStrip>())
+        {
+            if (tabStrip.ItemsSource is { } itemsSource)
+            {
+                tabStrip.SetCurrentValue(ItemsControl.ItemsSourceProperty, null);
+                tabStrip.SetCurrentValue(ItemsControl.ItemsSourceProperty, itemsSource);
+            }
+
+            tabStrip.InvalidateMeasure();
+        }
 
         ShowProblems();
         ShowOutput();
@@ -1402,7 +1409,7 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// </remarks>
     private void ShowProject()
     {
-        var rows = ProjectExplorer.Of(_documents.Documents, _language.Opened, _collapsed);
+        var rows = ProjectExplorer.Of(_documents.Documents, _language.ForProjectExplorer(_documents.Documents), _collapsed);
 
         ProjectList.ItemsSource = rows;
 
@@ -1411,7 +1418,7 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         ProjectList.SelectedItem = rows.FirstOrDefault(row => ReferenceEquals(row.Document, _documents.Active));
 
         // Nothing to configure when no module is open: the entry says so rather than opening a dialog about nothing.
-        ProjectView.ModuleSettings.IsEnabled = CommandModule() is not null;
+        ProjectView.ModuleSettings.IsEnabled = CommandModule() is { Directory.Length: > 0 };
     }
 
     /// <summary>Closes every aspect folder of every opened language, so the tree lists what a language is made of.</summary>
@@ -3483,7 +3490,22 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         {
             if (DocumentFile.TryLoad(file, language.NewProject(), out _) is { } model)
             {
-                OpenDocument(model, language.Notations, file, WorkbenchLanguage.Emphasis, WorkbenchLanguage.Typing);
+                // The project's own aspects, with what the shell supplies beside them: a document opened from a folder
+                // has to behave exactly like one created from the menu, and a scope a rule cannot state is installed
+                // here rather than left to whichever command opened the file.
+                OpenDocument(
+                    model,
+                    language.Notations,
+                    file,
+                    WorkbenchLanguage.Emphasis,
+                    WorkbenchLanguage.Typing,
+                    language.Types,
+                    language.Constraints,
+                    WorkbenchLanguage.ScopesOf(language),
+                    values: language.Values,
+                    intentions: language.Intentions,
+                    generators: language.Generators,
+                    checks: language.Checks);
             }
         }
     }
@@ -3559,6 +3581,28 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         UpdateStatus();
     }
 
+    private void OpenHttpFlowDemo()
+    {
+        _error = null;
+
+        // The demo is a language project now, so it opens the folder rather than building a model by hand: its
+        // concepts, its notation and its intentions are documents a user reads and edits, the way the other examples
+        // are. Only the scope a chain needs is C# beside the folder.
+        var example = Examples.FirstOrDefault(
+            candidate => string.Equals(candidate.Name, HttpFlowScopes.Name, StringComparison.Ordinal));
+
+        if (example is null)
+        {
+            _error = $"The {HttpFlowScopes.Name} example is not beside this build, so there is no project to open.";
+
+            UpdateStatus();
+
+            return;
+        }
+
+        OpenExample(example);
+    }
+
     /// <summary>Fills the examples submenu with one entry per example a build placed beside the executable.</summary>
     /// <remarks>
     /// One entry per example rather than one command that opens all of them, and an example opens its own documents
@@ -3567,37 +3611,40 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// </remarks>
     private void UpdateExampleMenu()
     {
+        List<MenuItem> items = [];
+
         if (Examples.Count == 0)
         {
-            // A single-file publish has no sample folder; the entry stays so it does not look missing, and its one row
-            // says what is absent.
-            OpenExamplesItem.ItemsSource = new[]
-            {
-                new MenuItem { Header = "No sample languages are available", IsEnabled = false },
-            };
+            // A single-file publish has no sample folder, but compiled language demos remain available.
+            items.Add(new MenuItem { Header = "No folder-based sample languages are available", IsEnabled = false });
+        }
+        else
+        {
+            items.AddRange(
+                Examples.Select(example =>
+                {
+                    var item = new MenuItem
+                    {
+                        Header = example.Name,
+                        Command = new OpenExampleCommand(this, example),
+                    };
 
-            return;
+                    // What the folder says it is for, where the decision is made: a name alone says which language this
+                    // is, not whether it is the one being looked for.
+                    if (ExampleTip(example) is { } tip)
+                    {
+                        ToolTip.SetTip(item, tip);
+                    }
+
+                    return item;
+                }));
         }
 
-        OpenExamplesItem.ItemsSource = Examples
-            .Select(example =>
-            {
-                var item = new MenuItem
-                {
-                    Header = example.Name,
-                    Command = new OpenExampleCommand(this, example),
-                };
-
-                // What the folder says it is for, where the decision is made: a name alone says which language this
-                // is, not whether it is the one being looked for.
-                if (ExampleTip(example) is { } tip)
-                {
-                    ToolTip.SetTip(item, tip);
-                }
-
-                return item;
-            })
-            .ToList();
+        var httpFlow = new MenuItem { Header = "HTTPFlow request-chain demo" };
+        httpFlow.Click += (_, _) => RunCommand("open-httpflow");
+        ToolTip.SetTip(httpFlow, "Opens a structured HTTPFlow model. Use Run > Generate text to create httpyac.");
+        items.Add(httpFlow);
+        OpenExamplesItem.ItemsSource = items;
     }
 
     /// <summary>What a menu entry says on hover, or <see langword="null"/> when the example says nothing.</summary>
@@ -4031,10 +4078,10 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
             return;
         }
 
-        // Shift+F6 is the rename gesture, MPS' own. It opens the bar because the new name is the user's to type -
-        // the intention that jumps into the name cell stays what it was. It is not a registry command because it is
-        // not a capability: renaming is part of editing, which the editor control already refuses as a whole.
-        if (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift)
+        // F2 opens the rename bar; Shift+F6 remains available for MPS users. Renaming is not a registry command
+        // because it is not a capability: it is part of editing, which the editor control already refuses as a whole.
+        if ((e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None)
+            || (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift))
         {
             e.Handled = true;
             OpenRenameBar();

@@ -54,6 +54,7 @@
                     <emptyText>&lt;none&gt;</emptyText>
                     <spacing>1</spacing>
                     <stacked>false</stacked>
+                    <gaps>None</gaps>
                   </properties>
                 </node>
               </children>

@@ -70,6 +70,12 @@ public static class TextGenNotations
             ed.Keyword("$"),
             ed.Property(TextGenLanguage.ConceptKeySlot)));
 
+        notations.Add(TextGenConceptKeys.IndentedProperty, ed => ed.Line(
+            ed.Keyword("indent"),
+            ed.Space,
+            ed.Keyword("$"),
+            ed.Property(TextGenLanguage.ConceptKeySlot)));
+
         // `^slot` with the caret pointing at the node above it: the same glyph `$slot` makes for this node's property,
         // read one level up. A word instead would cost a line for the part that is often the shortest in a template.
         notations.Add(TextGenConceptKeys.Parent, ed => ed.Line(

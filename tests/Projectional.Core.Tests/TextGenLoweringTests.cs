@@ -100,6 +100,32 @@ public sealed class TextGenLoweringTests
     }
 
     [Fact]
+    public void ADeclaredIndentedPropertyLowersToTheRuntimePart()
+    {
+        var rules = PayrollSample.NewSampleModel();
+        rules.Roots[0].Set("name", "first\nsecond");
+        var model = TextGenLanguage.NewModel();
+        var template = Mapping(model, Generator(model, "Indented"), RulesConceptKeys.Ruleset);
+        var indent = Part(model, template, TextGenConceptKeys.Indent);
+        var body = model.NewChild(indent, TextGenLanguage.BodySlot, TextGenConceptKeys.Template);
+        Part(model, body, TextGenConceptKeys.Line);
+        var part = Part(model, body, TextGenConceptKeys.IndentedProperty);
+        part.Set(TextGenLanguage.ConceptKeySlot, "name");
+
+        var declared = TextGenLowering.CreateGenerators(model.Roots, rules.Concepts).Single();
+        var twin = new TextGenerator("Indented", TemplateRegistry.Empty.Add(
+            RulesConceptKeys.Ruleset,
+            TextTemplate.Of(new IndentPart(TextTemplate.Of(
+                LineBreakPart.Instance,
+                new IndentedPropertyPart("name"))))));
+
+        Assert.Equal(
+            new Generator().Generate(rules.Roots[0], twin).Text,
+            new Generator().Generate(rules.Roots[0], declared).Text);
+        Assert.Equal("\n  first\n  second", new Generator().Generate(rules.Roots[0], declared).Text);
+    }
+
+    [Fact]
     public void AParentPartWithoutAPropertyIsRefused()
     {
         // The one part whose slot cannot be checked against a concept at load - the holding concept is not declared

@@ -394,7 +394,7 @@
           from the caret and cannot ask a question, and the new name has to come from somewhere. The caret's own
           Rename entry (INT001) stays what it always was - a jump into the name slot, so typing edits the name.
         -->
-        <MenuItem x:Name="RenameDocumentItem" Header="_Rename..." InputGesture="Shift+F6" Click="OnRename">
+        <MenuItem x:Name="RenameDocumentItem" Header="_Rename..." InputGesture="F2" Click="OnRename">
           <MenuItem.Icon>
             <Path Classes="menuIcon" Data="{StaticResource IconPen}" />
           </MenuItem.Icon>

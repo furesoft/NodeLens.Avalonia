@@ -276,9 +276,9 @@ public static class EditorMenu
             return EmptySlotEntry(context, collection.Slot, session);
         }
 
-        if (place?.Cell is AddRowCell row)
+        if (place?.Cell is AddNodeCell addNode)
         {
-            return EmptySlotEntry(context, row.Slot, session);
+            return EmptySlotEntry(context, addNode.Slot, session);
         }
 
         var grows = session.Selection.Caret.Address is { Owner: var owner }

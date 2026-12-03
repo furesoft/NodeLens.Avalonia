@@ -72,9 +72,18 @@ public static class IntentionLowering
                 ? EditSafety.Destructive
                 : EditSafety.Plain;
 
-            // An insert only means something on an empty slot; anywhere else the offer would come back rejected.
+            // An insert either fills the empty slot at the caret, or - when it names one - the slot of the node the
+            // caret stands in. In the second case the rule's concept names that holder rather than the caret's own
+            // node, so the entry is offered everywhere and the place decides - otherwise a caret on a request's
+            // header, which is a caret in that request, would be filtered out before the place is ever asked.
+            var insertSlot = action.Concept.Key == IntentionConceptKeys.Insert
+                ? Optional(action, IntentionLanguage.InsertSlot)
+                : null;
+
             Func<IntentionContext, bool>? place = action.Concept.Key switch
             {
+                IntentionConceptKeys.Insert when insertSlot is not null
+                    => InsertPlace(action, insertSlot, subject, concepts),
                 IntentionConceptKeys.Insert => context => context.Place is { } at && at.IsEmptySlot,
                 IntentionConceptKeys.Extract => Extractable(action),
                 _ => null,
@@ -82,7 +91,7 @@ public static class IntentionLowering
 
             entries.Add(new DeclaredIntention(
                 new Intention(id, label, description, Create(action, label, subject, concepts), safety: safety),
-                conceptKey,
+                insertSlot is null ? conceptKey : null,
                 place));
         }
 
@@ -104,7 +113,7 @@ public static class IntentionLowering
             IntentionConceptKeys.Replace => Replace(action, subject, concepts),
             IntentionConceptKeys.Inline => Inline(action, subject),
             IntentionConceptKeys.Extract => Extract(action, subject, concepts),
-            IntentionConceptKeys.Insert => Insert(action, concepts),
+            IntentionConceptKeys.Insert => Insert(action, subject?.Key, concepts),
             var other => throw new ConceptDefinitionException(
                 $"'{other}' is not an intention body; an intention wraps or sets."),
         };
@@ -134,25 +143,7 @@ public static class IntentionLowering
                 $"'{wrapperKey}.{childSlot}' does not accept '{subject.Key}', so the wrap could never run.");
         }
 
-        var presets = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var preset in action.GetChildren(IntentionLanguage.PresetSlot))
-        {
-            var property = Required(preset, IntentionLanguage.PresetPropertySlot, "A preset has to name a property.");
-            var value = Required(preset, IntentionLanguage.PresetValueSlot, $"The preset '{property}' has to say what the wrapper starts with.");
-
-            if (!wrapper.Slots.OfType<PropertySlot>().Any(slot => slot.Name == property))
-            {
-                throw new ConceptDefinitionException(
-                    $"'{wrapperKey}' declares no property named '{property}', so a preset cannot set it.");
-            }
-
-            if (!presets.TryAdd(property, value))
-            {
-                throw new ConceptDefinitionException(
-                    $"Two presets of '{wrapperKey}' set '{property}'; the wrapper starts with one value.");
-            }
-        }
+        var presets = Presets(action, wrapper, $"a wrap of '{wrapperKey}'");
 
         // The wrapper's own key is resolved when the intention runs: a rule names concepts, and the node it wraps is
         // whatever the caret stands on, which no rule can know at load.
@@ -161,19 +152,118 @@ public static class IntentionLowering
             : null;
     }
 
-    private static Func<IntentionContext, EditAction?> Insert(Node action, ConceptRegistry concepts)
+    private static Func<IntentionContext, EditAction?> Insert(Node action, string? subjectKey, ConceptRegistry concepts)
     {
         var conceptKey = Required(action, IntentionLanguage.ConceptSlot, "An insert has to name the concept to add in the slot.");
 
-        if (!concepts.TryGet(conceptKey, out _))
+        if (!concepts.TryGet(conceptKey, out var concept))
         {
             throw new ConceptDefinitionException($"An insert names '{conceptKey}', which is not a concept of this language.");
         }
 
-        // The slot is the caret's, not the rule's: "put one of these here" is about the empty place the user is in.
+        var presets = Presets(action, concept, $"an insert of '{conceptKey}'");
+
+        if (Optional(action, IntentionLanguage.InsertSlot) is { } slot)
+        {
+            // A named slot is the slot of the node around the caret: "add one of these to the request I am in" is
+            // about the holder, so a caret on any of its children still means the same thing. The node goes after the
+            // ones already there, which is what "add" means in a list and is also the empty slot's only position -
+            // `AddChildAction` is deliberately for an empty slot alone, so it cannot be the action that appends.
+            return context => HolderOf(context, subjectKey, slot, concept) is { } holder
+                ? new InsertNamedNodeAction(holder.Id, slot, holder.GetChildren(slot).Count, conceptKey, presets)
+                : null;
+        }
+
+        // Without one the slot is the caret's, not the rule's: "put one of these here" is about the empty place the
+        // user is in.
         return context => context.Place is { } place && place.IsEmptySlot
-            ? new AddChildAction(place.Address.Owner, place.Address.Slot!, conceptKey)
+            ? new AddChildAction(place.Address.Owner, place.Address.Slot!, conceptKey, presets)
             : null;
+    }
+
+    /// <summary>Whether the caret stands in a node of the rule's concept that can take one of its concept in the named slot.</summary>
+    /// <remarks>
+    /// The concept the rule names is the <em>holder</em> here, not the caret's own node: a caret on a request's header is
+    /// still a caret in that request, which is the meaning the compiled HTTPFlow provider had and the one the rules state.
+    /// </remarks>
+    private static Func<IntentionContext, bool> InsertPlace(
+        Node action,
+        string slot,
+        Concept? subject,
+        ConceptRegistry concepts)
+    {
+        var conceptKey = Required(action, IntentionLanguage.ConceptSlot, "An insert has to name the concept to add in the slot.");
+
+        if (!concepts.TryGet(conceptKey, out var concept))
+        {
+            throw new ConceptDefinitionException($"An insert names '{conceptKey}', which is not a concept of this language.");
+        }
+
+        return context => HolderOf(context, subject?.Key, slot, concept) is not null;
+    }
+
+    /// <summary>The nearest node around the caret whose concept is <paramref name="subjectKey"/> and which can hold one.</summary>
+    /// <remarks>
+    /// Only <see cref="Cardinality.One"/> asks whether the slot is free: a list takes another child whatever it already
+    /// holds, while a slot that already holds a node would make the insertion a refusal the offer could have predicted.
+    /// </remarks>
+    private static Node? HolderOf(IntentionContext context, string? subjectKey, string slot, Concept concept)    {
+        for (var node = context.Node; node is not null; node = node.Parent)
+        {
+            if (subjectKey is not null && !node.Concept.IsKindOf(subjectKey))
+            {
+                continue;
+            }
+
+            if (node.Concept.FindChild(slot) is not { } declared || !concept.IsKindOf(declared.ChildConceptKey))
+            {
+                continue;
+            }
+
+            if (declared.Cardinality == Cardinality.One && node.GetChildren(slot).Count > 0)
+            {
+                continue;
+            }
+
+            return node;
+        }
+
+        return null;
+    }
+
+    /// <summary>The values <paramref name="action"/>'s presets name, checked against the concept they set on.</summary>
+    /// <remarks>
+    /// A wrap and an insert both create a node the rule cannot address, so both let the rule say what the node starts
+    /// with. One reader keeps "a preset names a property the concept has and a value its type accepts" in one place; a
+    /// second copy would eventually let one body accept a value the other refuses.
+    /// </remarks>
+    private static Dictionary<string, string>? Presets(Node action, Concept concept, string owner)
+    {
+        IReadOnlyList<Node> declared = action.GetChildren(IntentionLanguage.PresetSlot);
+        var presets = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var preset in declared)
+        {
+            var property = Required(preset, IntentionLanguage.PresetPropertySlot, "A preset has to name a property.");
+            var value = Required(
+                preset,
+                IntentionLanguage.PresetValueSlot,
+                $"The preset '{property}' of {owner} has to say what the node starts with.");
+
+            if (concept.Slots.OfType<PropertySlot>().All(slot => slot.Name != property))
+            {
+                throw new ConceptDefinitionException(
+                    $"'{concept.Key}' declares no property named '{property}', so {owner} cannot set it.");
+            }
+
+            if (!presets.TryAdd(property, value))
+            {
+                throw new ConceptDefinitionException(
+                    $"Two presets of {owner} set '{property}'; the node starts with one value.");
+            }
+        }
+
+        return presets.Count == 0 ? null : presets;
     }
 
     private static Func<IntentionContext, EditAction?> Replace(Node action, Concept? subject, ConceptRegistry concepts)

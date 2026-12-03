@@ -323,13 +323,16 @@ A language turns a model into text through a template per concept. The template 
 the walk is `Generator` in `Projectional.Semantics/Generation/`. `docs/architecture/semantics.md` §Generation is the
 design of record.
 
-- **Twelve parts, and the set is closed.** `TextPart`, `PropertyPart`, `ParentPart`, `ReferencePart`, `ChildPart`,
+- **Thirteen parts, and the set is closed.** `TextPart`, `PropertyPart`, `IndentedPropertyPart`, `ParentPart`, `ReferencePart`, `ChildPart`,
   `ChildrenPart`,
   `LoopPart`, `IndentPart`, `LineBreakPart`, `ConditionalPart`, `WhenFilledPart`, `SelfPart`. There is deliberately
   no "compute", no
   variable and no counter: a part emits, reads a slot, expands a child or chooses, and anything else is a generator
   this framework does not have. `SelfPart` exists for one reason - inside a `LoopPart` body "this node" is the child
   being visited.
+- **`IndentedPropertyPart` keeps block scalars valid.** The first line is already at the template's current indentation;
+  every embedded LF receives that same indentation, and generation still records the value as the property's region.
+  `TemplateParser` refuses such a template because generated indentation cannot be separated from property whitespace.
 - **`ParentPart` is the part that reads the node above.** `PropertyPart` reads this node's property; this one reads a
   property of the node that holds it, which is how a fragment names what it belongs to (a key its table). The slot is
   named like every other part - `ParentPart("name")` is the name - the outermost node emits nothing rather than

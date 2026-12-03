@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\Projectional.Projection\Projectional.Projection.csproj" />
     <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples\Projectional.Samples.csproj" />
     <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples.StateMachine\Projectional.Samples.StateMachine.csproj" />
+    <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples.HttpFlow\Projectional.Samples.HttpFlow.csproj" />
     <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples.FeatureModel\Projectional.Samples.FeatureModel.csproj" />
     <ProjectReference Include="..\..\src\Languages\Samples\Projectional.Samples.SqlSchema\Projectional.Samples.SqlSchema.csproj" />
     <ProjectReference Include="..\..\src\Projectional.Semantics\Projectional.Semantics.csproj" />
@@ -73,6 +74,7 @@
     <None Include="..\..\samples\declared-pipeline\**\*.ini" Link="Declared\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\declared-workflow\**\*.mps" Link="Workflow\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\declared-atlas\**\*.mps" Link="Atlas\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\declared-httpflow\**\*.mps" Link="Examples\declared-httpflow\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\declared-units\**\*.mps" Link="Units\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\declared-invoice\**\*.mps" Link="Invoice\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\declared-expressions\**\*.mps" Link="Expressions\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

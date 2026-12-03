@@ -23,6 +23,42 @@ namespace Projectional.Core.Tests;
 /// </remarks>
 public sealed class ExampleProjectsTests
 {
+    [Theory]
+    [InlineData(@"src\Projectional.Workbench\Projectional.Workbench.csproj")]
+    [InlineData(@"samples\web-app\Projectional.Browser.csproj")]
+    public void EveryHostShipsEverySampleFolder(string host)
+    {
+        // The catalogue only sees what a build placed beside it, and every other test here runs against this test
+        // project's own copy - so a sample the app forgot to copy was green everywhere and missing on the menu, with the
+        // status bar the only place that said so. Each host lists the folders it ships by name; the list has to be the
+        // folders that exist.
+        var root = RepositoryRoot();
+        var project = File.ReadAllText(Path.Combine(root, host));
+
+        var samples = Directory.GetDirectories(Path.Combine(root, "samples"), "declared-*")
+            .Where(folder => Directory.Exists(Path.Combine(folder, LanguageProject.StructureFolder)))
+            .Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal);
+
+        Assert.All(
+            samples,
+            sample => Assert.True(
+                project.Contains($@"samples\{sample}\**\*.mps", StringComparison.Ordinal),
+                $"{host} does not ship samples/{sample}, so its Examples menu cannot open it."));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Projectional.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
+    }
+
     [Fact]
     public void OnlyAFolderThatHoldsAStructureIsAnExample()
     {

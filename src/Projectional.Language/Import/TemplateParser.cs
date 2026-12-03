@@ -130,6 +130,12 @@ internal sealed class TemplateParser
                             $"the template of '{concept.Key}' names a {Kind(part)}, which writes something the node does "
                             + "not own and has nothing to read into");
 
+                    case IndentedPropertyPart:
+                        throw NotInvertible(
+                            generator,
+                            $"the template of '{concept.Key}' indents a property across lines, so its generated whitespace "
+                            + "cannot be distinguished from the property's value");
+
                     case WhenFilledPart whenFilled:
                         RequireDecidable(generator, concept, whenFilled.Then, whenFilled.Otherwise, "when filled");
                         break;

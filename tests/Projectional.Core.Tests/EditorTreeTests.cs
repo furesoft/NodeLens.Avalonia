@@ -293,9 +293,13 @@ public sealed class EditorTreeTests
         Assert.Equal(3, collection.Items.Count);
         Assert.Equal(2, collection.Separators.Count);
         Assert.Equal(1, collection.Spacing);
-        Assert.Equal(7, collection.Content.Count);
+        Assert.Equal(9, collection.Content.Count);
         Assert.Equal(";", Assert.IsType<ConstantCell>(collection.Content[1]).Text);
         Assert.IsType<SpaceCell>(collection.Content[2]);
+        Assert.IsType<SpaceCell>(collection.Content[^2]);
+        var addNode = Assert.IsType<AddNodeCell>(collection.Content[^1]);
+        Assert.Equal("notes", addNode.Slot);
+        Assert.Equal(CellAddress.OfElement(body.Id, "notes", 3), addNode.Address);
         Assert.All(collection.Separators, separator => Assert.IsType<ConstantCell>(separator));
     }
 
@@ -319,8 +323,10 @@ public sealed class EditorTreeTests
         var collection = Assert.IsType<CollectionCell>(new EditorTreeBuilder(notations).Build(list).Root);
 
         Assert.Empty(collection.Separators);
-        Assert.Equal(3, collection.Content.Count);
+        Assert.Equal(5, collection.Content.Count);
         Assert.IsType<SpaceCell>(collection.Content[1]);
+        Assert.IsType<SpaceCell>(collection.Content[^2]);
+        Assert.IsType<AddNodeCell>(collection.Content[^1]);
     }
 
     [Fact]

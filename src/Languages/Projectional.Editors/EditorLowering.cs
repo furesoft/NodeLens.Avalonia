@@ -114,7 +114,8 @@ public static class EditorLowering
                 Required(cell, "slot"),
                 EmptyText(cell),
                 Spacing(cell),
-                IsTrue(cell, "stacked")),
+                IsTrue(cell, "stacked"),
+                Gaps(cell)),
             EditorConceptKeys.Collection => ed.Collection(
                 Required(cell, "slot"),
                 cell.GetChild("separator") is { } separator ? LowerInline(separator, conceptKey) : null,
@@ -195,6 +196,11 @@ public static class EditorLowering
     private static int Spacing(Node cell) =>
         int.TryParse(cell.GetOrNull("spacing"), out var spacing) ? spacing : 1;
 
+    private static ListGap Gaps(Node cell) =>
+        Enum.TryParse<ListGap>(cell.GetOrNull("gaps"), out var gaps)
+            ? gaps
+            : ListGap.None;
+
     /// <summary>
     /// The side of a picture's box, in layout units; zero when the notation left it out.
     /// </summary>
@@ -222,8 +228,14 @@ public static class EditorLowering
     }
 
     /// <summary>Whether a boolean property of <paramref name="cell"/> is on, which an unset one never is.</summary>
+    /// <summary>Whether <paramref name="slot"/> of <paramref name="cell"/> holds the value <c>true</c>.</summary>
+    /// <remarks>
+    /// Read through the type the slot is declared with, not compared with one spelling: the model accepts every value
+    /// that type parses, and `True` is one of them. Comparing with `"true"` read a valid `True` as false without a
+    /// word - a stacked list was drawn flat, its `gaps` never applied, and nothing reported why.
+    /// </remarks>
     private static bool IsTrue(Node cell, string slot) =>
-        string.Equals(cell.GetOrNull(slot), "true", StringComparison.Ordinal);
+        PropertyType.Boolean.TryParse(cell.GetOrNull(slot), out var value) && value is true;
 
     private static ConceptDefinitionException NotACell(Node cell, string conceptKey, string reason) =>
         new($"The notation of '{conceptKey}' holds a '{cell.Concept.Key}', which is {reason}.");

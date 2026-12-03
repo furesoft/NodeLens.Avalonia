@@ -62,6 +62,7 @@ internal readonly record struct CompletionSlot(
         {
             ChildCell { IsEmpty: true } child => child.Slot,
             CollectionCell { IsEmpty: true } collection => collection.Slot,
+            AddNodeCell addNode => addNode.Slot,
             _ => null,
         };
 

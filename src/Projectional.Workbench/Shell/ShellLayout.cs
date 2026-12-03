@@ -193,10 +193,10 @@ internal sealed class ShellLayout
     /// <summary>The terminal tool, or <see langword="null"/> when it was not composed.</summary>
     internal Tool? Terminal { get; private set; }
 
-    /// <summary>Opens <paramref name="content"/> in a document of its own and brings it to the front.</summary>
+    /// <summary>Creates a document for <paramref name="content"/> without adding it to the layout.</summary>
     /// <param name="title">What the tab says.</param>
     /// <param name="content">What the tab shows.</param>
-    internal Document Open(string title, Control content)
+    internal Document CreateDocument(string title, Control content)
     {
         ArgumentNullException.ThrowIfNull(content);
 
@@ -206,10 +206,17 @@ internal sealed class ShellLayout
         document.Content = content;
         document.CanClose = true;
 
+        return document;
+    }
+
+    /// <summary>Adds <paramref name="document"/> to the layout and brings it to the front.</summary>
+    /// <param name="document">The document to add.</param>
+    internal void Open(Document document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
         Documents.AddDocument(document);
         Activate(document);
-
-        return document;
     }
 
     /// <summary>Brings <paramref name="dockable"/> to the front.</summary>

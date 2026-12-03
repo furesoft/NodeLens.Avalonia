@@ -54,7 +54,7 @@ A test declares three things and nothing else:
 - the **expectation** - text, a list of findings, a value, or nothing at all.
 
 The assertion vocabulary is closed on purpose, for the same reason the constraint language has four bodies and
-a template twelve parts: a test framework that can compute would be a programming language, and the point is
+the template language has thirteen closed parts: a test framework that can compute would be a programming language, and the point is
 that a language author writes an assertion, not a program.
 
 | Assertion | What it runs | What it pins |

@@ -31,7 +31,7 @@ public sealed class CellTextTests
         var notes = Tree(body).Cells().OfType<CollectionCell>().Single(cell => cell.Slot == "notes");
 
         Assert.True(notes.IsEmpty);
-        Assert.Equal(notes.EmptyText, CellText.Of(notes));
+        Assert.Equal("+ " + notes.EmptyText, CellText.Of(notes));
         Assert.NotEqual(string.Empty, CellText.Of(notes));
     }
 

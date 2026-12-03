@@ -30,8 +30,8 @@ public static class CellText
             // which is why this case asks for empty text as well.
             PropertyCell { Text.Length: 0, EmptyText.Length: > 0 } empty => empty.EmptyText,
             TextCell text => text.Text,
-            ChildCell { IsEmpty: true } empty => empty.EmptyText,
-            CollectionCell { IsEmpty: true } empty => empty.EmptyText,
+            ChildCell { IsEmpty: true } empty => AddNodeCell.Label(empty.EmptyText),
+            CollectionCell { IsEmpty: true } empty => AddNodeCell.Label(empty.EmptyText),
             _ => string.Empty,
         };
     }

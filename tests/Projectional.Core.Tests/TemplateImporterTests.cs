@@ -92,6 +92,16 @@ public sealed class TemplateImporterTests
     }
 
     [Fact]
+    public void AGeneratorThatIndentsAPropertyCannotBeReadBack()
+    {
+        var error = Assert.Throws<ConceptDefinitionException>(() => Build(
+            TextTemplate.Of(new IndentedPropertyPart("name"))));
+
+        Assert.Contains("cannot be read back", error.Message, StringComparison.Ordinal);
+        Assert.Contains("indents a property across lines", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AChoiceWhoseBranchesBeginAlikeIsRefusedWhenTheImporterIsBuilt()
     {
         var error = Assert.Throws<ConceptDefinitionException>(() => Build(

@@ -112,6 +112,11 @@ public sealed class CellLayouter
         {
             var size = Arrange(cell, cursorX, cursorY, placed, text);
 
+            if (cell is AddNodeCell)
+            {
+                continue;
+            }
+
             cursorX += size.Width;
             bottom = Math.Max(bottom, cursorY + size.Height);
 
@@ -209,7 +214,7 @@ public sealed class CellLayouter
 
         // The drawn grid, not the model's rows: an empty table draws one affordance row, and layout
         // must place exactly the cells the tree walks or the caret would stand in a cell nobody drew.
-        var rowCount = (table.Content.Count / columnCount) - 1;
+        var rowCount = table.Rows.Count;
         var columns = new double[columnCount];
         var rowHeights = new double[rowCount + 1];
         var grid = new List<PlacedCell>[(rowCount + 1) * columnCount];
@@ -224,7 +229,7 @@ public sealed class CellLayouter
             for (var c = 0; c < columnCount; c++)
             {
                 grid[((r + 1) * columnCount) + c] = ArrangeDetached(
-                    table.Content[((r + 1) * columnCount) + c],
+                    table.Rows[r][c],
                     columns,
                     rowHeights,
                     c,
@@ -272,7 +277,15 @@ public sealed class CellLayouter
             }
         }
 
-        return new LayoutSize(cursorX - gap - x, Math.Max(_measure.LineHeight, cursorY - y));
+        var addRowHeight = 0d;
+
+        if (table.HasAddRowAffordance)
+        {
+            var addRow = Arrange(table.Content[(rowCount + 1) * columnCount], x, cursorY, placed, text);
+            addRowHeight = addRow.Height;
+        }
+
+        return new LayoutSize(cursorX - gap - x, Math.Max(_measure.LineHeight, cursorY + addRowHeight - y));
     }
 
     /// <summary>

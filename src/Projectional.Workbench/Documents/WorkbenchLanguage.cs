@@ -20,6 +20,7 @@ using Projectional.IntentionRules.Notation;
 using Projectional.Language;
 using Projectional.Languages;
 using Projectional.Samples;
+using Projectional.Samples.HttpFlow;
 using Projectional.ScopeRules;
 using Projectional.ScopeRules.Notation;
 using Projectional.Structures;
@@ -187,6 +188,7 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
                 ConstraintSet.Empty,
                 IntentionLowering.CreateProvider([], BehaviourLanguage.Concepts),
                 []),
+
         };
 
         /// <summary>Every language the shell ships, which is what a documentation set starts from.</summary>
@@ -218,7 +220,8 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     /// </remarks>
     internal static ScopeProviderRegistry Scopes { get; } = ScopeProviderRegistry.Empty
         .With(CSharpScopes.Registry)
-        .With(Projectional.Expressions.Scopes.ExpressionsScopes.Registry);
+        .With(Projectional.Expressions.Scopes.ExpressionsScopes.Registry)
+        .With(HttpFlowScopes.Registry);
 
     /// <summary>The typing rules a document of <paramref name="language"/> claims typed text with.</summary>
     /// <param name="language">The language the document is written in.</param>
@@ -244,6 +247,34 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         return language.HasTyping ? language.Typing : Typing;
     }
 
+    /// <summary>The scopes a document of <paramref name="project"/> resolves its references with.</summary>
+    /// <param name="project">The opened language.</param>
+    /// <returns>Its own providers, with what this shell supplies for it.</returns>
+    /// <remarks>
+    /// <para>
+    /// A declared language states its scopes as rules, and a rule names one of the five places and optionally a target
+    /// concept - which is everything a scope usually is. One thing it cannot say is "the names written before this one":
+    /// HTTPFlow's chain reads the variable an *earlier* request exported, and no place reaches across its neighbours,
+    /// so the provider that does is C# beside the language rather than data in it
+    /// ([ADR 0014](../../docs/adr/0014-both-authoring-paths-are-permanent.md) names exactly this case).
+    /// </para>
+    /// <para>
+    /// It is installed here, when the shell opens a document of that project, and not inside the folder: a folder
+    /// carries data, and code reached into one would make a language project a package after all. The alternative - a
+    /// document that opened from the menu and behaved differently when it arrived as a file - is what this seam
+    /// exists to rule out.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="project"/> is <see langword="null"/>.</exception>
+    internal static ScopeProviderRegistry ScopesOf(LanguageProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+
+        return project.Concepts.TryGet(HttpFlowScopes.VariableHeader, out _)
+            ? project.Scopes.With(HttpFlowScopes.Registry)
+            : project.Scopes;
+    }
+
     /// <summary>The text generators of the language <paramref name="model"/> is written in.</summary>
     /// <param name="model">The model, whose first root decides which language it belongs to.</param>
     /// <returns>The generators, or an empty list when the language declares none.</returns>
@@ -258,9 +289,16 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        return model.Roots.Count > 0 && SampleConceptKeys.Contains(model.Roots[0].Concept.Key)
-            ? RulesTextGenerators.All
-            : [];
+        if (model.Roots.Count == 0)
+        {
+            return [];
+        }
+
+        return model.Roots[0].Concept.Key switch
+        {
+            var key when SampleConceptKeys.Contains(key) => RulesTextGenerators.All,
+            _ => [],
+        };
     }
 
     /// <summary>The kind of definition document <c>File ▸ New ▸ Language definition ▸ Concept</c> starts.</summary>
@@ -414,6 +452,39 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
 
     /// <summary>The languages opened from a folder, in the order they joined.</summary>
     internal IReadOnlyList<LanguageProject> Opened => _opened;
+
+    /// <summary>The opened projects and shipped languages represented by the open documents.</summary>
+    /// <param name="documents">The open documents.</param>
+    internal IReadOnlyList<LanguageProject> ForProjectExplorer(IReadOnlyList<DocumentTab> documents)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+
+        var languages = new List<LanguageProject>(_opened);
+
+        foreach (var document in documents)
+        {
+            if (document.Model.Roots.Count == 0)
+            {
+                continue;
+            }
+
+            var root = document.Model.Roots[0].Concept.Key;
+
+            if (_opened.Any(project => project.Concepts.TryGet(root, out _)))
+            {
+                continue;
+            }
+
+            var shipped = ShippedLanguages.Everything.FirstOrDefault(project => project.Concepts.TryGet(root, out _));
+
+            if (shipped is not null && !languages.Contains(shipped))
+            {
+                languages.Add(shipped);
+            }
+        }
+
+        return languages;
+    }
 
     /// <summary>Reads <paramref name="text"/> with the importers of the opened languages, in the order they joined.</summary>
     /// <param name="name">The document name to give the model the text becomes.</param>

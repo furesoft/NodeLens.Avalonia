@@ -581,6 +581,7 @@ public static class LanguageExporter
     {
         TextPart text => $"new TextPart({SourceWriter.Literal(text.Text)})",
         PropertyPart property => $"new PropertyPart({SourceWriter.Literal(property.Slot)})",
+        IndentedPropertyPart property => $"new IndentedPropertyPart({SourceWriter.Literal(property.Slot)})",
         ChildPart child => $"new ChildPart({SourceWriter.Literal(child.Slot)})",
         ParentPart parent => $"new ParentPart({SourceWriter.Literal(parent.Slot)})",
         SelfPart => "SelfPart.Instance",

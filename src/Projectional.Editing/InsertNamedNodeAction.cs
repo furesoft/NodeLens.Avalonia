@@ -31,14 +31,24 @@ public sealed class InsertNamedNodeAction : EditAction
     private readonly string _slot;
     private readonly int _index;
     private readonly string _conceptKey;
+    private readonly IReadOnlyDictionary<string, string>? _presets;
 
     /// <summary>Inserts a node of <paramref name="conceptKey"/> into <paramref name="slot"/> at <paramref name="index"/>.</summary>
     /// <param name="owner">The node that owns the slot.</param>
     /// <param name="slot">The child slot to insert into.</param>
     /// <param name="index">The position among the slot's children; the child count appends.</param>
     /// <param name="conceptKey">The concept to create, which must conform to the slot.</param>
+    /// <param name="presets">
+    /// Values the new node is born with, or <see langword="null"/> when its defaults are the whole meaning - the reason
+    /// <see cref="AddChildAction"/> gives: "append a starts-with assertion" is one undo step, not an insertion and a change.
+    /// </param>
     /// <exception cref="ArgumentException">An identifier is empty, or <paramref name="index"/> is negative.</exception>
-    public InsertNamedNodeAction(NodeId owner, string slot, int index, string conceptKey)
+    public InsertNamedNodeAction(
+        NodeId owner,
+        string slot,
+        int index,
+        string conceptKey,
+        IReadOnlyDictionary<string, string>? presets = null)
     {
         if (owner.IsEmpty)
         {
@@ -53,6 +63,7 @@ public sealed class InsertNamedNodeAction : EditAction
         _slot = slot;
         _index = index;
         _conceptKey = conceptKey;
+        _presets = presets;
     }
 
     /// <summary>The node whose slot receives the new child.</summary>
@@ -66,6 +77,9 @@ public sealed class InsertNamedNodeAction : EditAction
 
     /// <summary>The concept that is created.</summary>
     public string ConceptKey => _conceptKey;
+
+    /// <summary>The values the node is born with, or <see langword="null"/> when it has none.</summary>
+    public IReadOnlyDictionary<string, string>? Presets => _presets;
 
     /// <inheritdoc />
     public override bool SelectsLandedValue => true;
@@ -108,7 +122,18 @@ public sealed class InsertNamedNodeAction : EditAction
                 $"Slot '{_slot}' already holds a child, so there is nothing to insert.");
         }
 
+        if (NodePresets.Refusal(concept, _presets) is { } refusal)
+        {
+            return EditResult.Rejected(selection, refusal);
+        }
+
+        // One transaction around both, so the node and the values it is born with are one undo step.
+        using var transaction = owner.Model.BeginTransaction();
+
         var created = context.AddChild(owner, _slot, Math.Min(_index, owner.GetChildren(_slot).Count), concept.Key);
+
+        NodePresets.Write(created, _presets);
+        transaction.Complete();
 
         return EditResult.Applied(
             Selection.At(CellAddress.OfElement(owner.Id, _slot, created.IndexInParent)));
