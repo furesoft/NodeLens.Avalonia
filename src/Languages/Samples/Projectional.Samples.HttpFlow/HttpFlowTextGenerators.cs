@@ -33,7 +33,8 @@ public static class HttpFlowTextGenerators
                 HttpFlowConceptKeys.ApiCollection,
                 TextTemplate.Of(new ChildrenPart(
                     HttpFlowLanguage.RequestsSlot,
-                    TextTemplate.Of(LineBreakPart.Instance, LineBreakPart.Instance))))
+                    TextTemplate.Of(LineBreakPart.Instance),
+                    gaps: ListGap.BetweenGroups)))
             .Add(
                 HttpFlowConceptKeys.Request,
                 TextTemplate.Of(

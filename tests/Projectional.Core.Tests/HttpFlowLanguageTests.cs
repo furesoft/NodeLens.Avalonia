@@ -39,6 +39,7 @@ public sealed class HttpFlowLanguageTests
         Assert.Contains("response.body.includes(\"customers\")", generated, StringComparison.Ordinal);
         Assert.Contains("Authorization: Bearer {{token}}", generated, StringComparison.Ordinal);
         Assert.Contains("@token = {{response.body.$.json.username}}", generated, StringComparison.Ordinal);
+        Assert.Contains("@token = {{response.body.$.json.username}}\n\n### GetCustomers", generated, StringComparison.Ordinal);
         Assert.Contains("GET https://httpbin.org/anything/customers", generated, StringComparison.Ordinal);
     }
 
