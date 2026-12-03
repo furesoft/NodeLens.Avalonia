@@ -52,6 +52,20 @@ public sealed class DeclaredBooleanTests
     }
 
     [Fact]
+    public void AFlagWrittenFalseIsFalseWhateverItWasBefore()
+    {
+        var lowered = LoweredConcept(isRoot: "False", allowOwnSubtree: "False");
+
+        var reference = Assert.IsType<ReferenceSlot>(lowered.FindReference("next"));
+
+        // The case the absent read must not swallow: `False` is a value, and a root flag written `False` is a concept
+        // that may not start a document - not one nobody said anything about, which is the one thing `isRoot` defaults
+        // to true for. Comparing the spelling read this as true; so did the inverse read that guards against it.
+        Assert.False(lowered.IsRoot);
+        Assert.False(reference.AllowOwnSubtree);
+    }
+
+    [Fact]
     public void AFinalStateDeclaredWithACapitalIsFinal()
     {
         var model = StateMachineLanguage.NewProject().NewModel("Machine");
