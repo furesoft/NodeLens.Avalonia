@@ -33,13 +33,17 @@ public sealed class HttpFlowLanguageTests
         Assert.Contains("Request: GetCustomers", rendered, StringComparison.Ordinal);
         Assert.Contains("Authorization: Bearer {token}", rendered, StringComparison.Ordinal);
 
-        // The chain is read top to bottom, so a request's export is drawn above the next request rather than beside it.
-        var export = rendered.IndexOf("Store: token = $.json.username", StringComparison.Ordinal);
-        var next = rendered.IndexOf("Request: GetCustomers", StringComparison.Ordinal);
+        // The chain is read top to bottom: each request opens its own row, and an empty line stands between two of them
+        // because the notation stacks the list and declares a gap between its groups. Read line by line, since a list
+        // drawn flat still contains every text above - it just puts the next request beside the last export.
+        var lines = rendered.Replace("\r\n", "\n").Split('\n');
+        var export = Array.FindIndex(lines, line => line.Contains("Store: token = $.json.username", StringComparison.Ordinal));
+        var next = Array.FindIndex(lines, line => line.Contains("Request: GetCustomers", StringComparison.Ordinal));
 
-        Assert.True(export >= 0);
-        Assert.True(next > export);
-        Assert.True(rendered.Replace("\r\n", "\n").LastIndexOf("Request: Login", StringComparison.Ordinal) < next);
+        Assert.Equal("Store: token = $.json.username", lines[export].Trim());
+        Assert.Equal("Request: GetCustomers", lines[next].Trim());
+        Assert.Equal(export + 2, next);
+        Assert.Equal(string.Empty, lines[export + 1].Trim());
     }
 
     [Fact]
