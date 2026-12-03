@@ -1652,13 +1652,17 @@ public sealed class ProjectionalEditorControl : Control, ILogicalScrollable
         // comes back on the next move, which is exactly when the reader is looking again.
         ClearHover();
 
-        if (properties.IsRightButtonPressed)
+        if (properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed)
         {
+            _dragging = false;
+            _dragAnchor = null;
+            _resizing = null;
+            e.Pointer.Capture(null);
             OpenContextMenu(session, e);
             return;
         }
 
-        if (!properties.IsLeftButtonPressed)
+        if (properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)
         {
             return;
         }
@@ -1773,6 +1777,16 @@ public sealed class ProjectionalEditorControl : Control, ILogicalScrollable
 
         if (session is null)
         {
+            return;
+        }
+
+        if ((_dragging || _resizing is not null)
+            && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _dragging = false;
+            _dragAnchor = null;
+            _resizing = null;
+            e.Pointer.Capture(null);
             return;
         }
 
@@ -2226,6 +2240,18 @@ public sealed class ProjectionalEditorControl : Control, ILogicalScrollable
         _dragAnchor = null;
 
         e.Pointer.Capture(null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        base.OnPointerCaptureLost(e);
+
+        _dragging = false;
+        _dragAnchor = null;
+        _resizing = null;
     }
 
     /// <inheritdoc />
