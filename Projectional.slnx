@@ -41,6 +41,7 @@
     <Project Path="src/Languages/Samples/Projectional.Samples.FeatureModel/Projectional.Samples.FeatureModel.csproj" />
     <Project Path="src/Languages/Samples/Projectional.Samples.SqlSchema/Projectional.Samples.SqlSchema.csproj" />
     <Project Path="src/Languages/Samples/Projectional.Samples.StateMachine/Projectional.Samples.StateMachine.csproj" />
+    <Project Path="src/Languages/Samples/Projectional.Samples.HttpFlow/Projectional.Samples.HttpFlow.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/host-app/HostApp.csproj" />

@@ -20,6 +20,7 @@ using Projectional.IntentionRules.Notation;
 using Projectional.Language;
 using Projectional.Languages;
 using Projectional.Samples;
+using Projectional.Samples.HttpFlow;
 using Projectional.ScopeRules;
 using Projectional.ScopeRules.Notation;
 using Projectional.Structures;
@@ -103,6 +104,7 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         // folder is written in it, so a shell that does not declare it cannot open the file an author writes to
         // teach the shell a format.
         .. ImportLanguage.ConceptDeclarations,
+        .. HttpFlowLanguage.ConceptDeclarations,
     ];
 
     /// <summary>Builds the set every shell starts with.</summary>
@@ -187,6 +189,18 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
                 ConstraintSet.Empty,
                 IntentionLowering.CreateProvider([], BehaviourLanguage.Concepts),
                 []),
+
+            [HttpFlowLanguage.Name] = LanguageProject.Shipped(
+                HttpFlowLanguage.Name,
+                version: null,
+                HttpFlowLanguage.ConceptDeclarations,
+                HttpFlowLanguage.Concepts,
+                HttpFlowLanguage.CreateNotations(HttpFlowLanguage.Concepts),
+                HttpFlowLanguage.Constraints,
+                IntentionLowering.CreateProvider([], HttpFlowLanguage.Concepts),
+                HttpFlowLanguage.Generators,
+                scopes: HttpFlowLanguage.Scopes,
+                description: "A request-chain DSL that generates executable httpyac files."),
         };
 
         /// <summary>Every language the shell ships, which is what a documentation set starts from.</summary>
@@ -218,7 +232,8 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     /// </remarks>
     internal static ScopeProviderRegistry Scopes { get; } = ScopeProviderRegistry.Empty
         .With(CSharpScopes.Registry)
-        .With(Projectional.Expressions.Scopes.ExpressionsScopes.Registry);
+        .With(Projectional.Expressions.Scopes.ExpressionsScopes.Registry)
+        .With(HttpFlowLanguage.Scopes);
 
     /// <summary>The typing rules a document of <paramref name="language"/> claims typed text with.</summary>
     /// <param name="language">The language the document is written in.</param>
@@ -258,9 +273,17 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        return model.Roots.Count > 0 && SampleConceptKeys.Contains(model.Roots[0].Concept.Key)
-            ? RulesTextGenerators.All
-            : [];
+        if (model.Roots.Count == 0)
+        {
+            return [];
+        }
+
+        return model.Roots[0].Concept.Key switch
+        {
+            var key when SampleConceptKeys.Contains(key) => RulesTextGenerators.All,
+            HttpFlowConceptKeys.ApiCollection => HttpFlowLanguage.Generators,
+            _ => [],
+        };
     }
 
     /// <summary>The kind of definition document <c>File ▸ New ▸ Language definition ▸ Concept</c> starts.</summary>
@@ -657,6 +680,7 @@ internal sealed class WorkbenchLanguage : ILanguageResolver
         IntentionNotations.AddTo(notations);
         TestingNotations.AddTo(notations);
         ImportNotations.AddTo(notations);
+        AddNotations(notations, HttpFlowLanguage.CreateNotations(concepts));
 
         return notations;
     }

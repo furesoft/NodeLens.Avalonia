@@ -26,6 +26,7 @@ using Projectional.Languages;
 using Projectional.Persistence;
 using Projectional.Projection;
 using Projectional.Samples;
+using Projectional.Samples.HttpFlow;
 using Projectional.Samples.Checks;
 using Projectional.Samples.Intentions;
 using Projectional.Semantics;
@@ -490,11 +491,19 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
 
                 return ValueTask.CompletedTask;
             });
-        }        AddAsync("open", "Open", ShellCapability.OpenFiles, OpenDocumentAsync);
+        }
+
+        AddAsync("open", "Open", ShellCapability.OpenFiles, OpenDocumentAsync);
         AddAsync("open-language", "Open Language", ShellCapability.OpenFiles, OpenLanguageAsync);
         AddCommand("open-example", "Open Example", ShellCapability.OpenFiles, target =>
         {
             OpenExample((ExampleProject)target!);
+
+            return ValueTask.CompletedTask;
+        });
+        AddAction("open-httpflow", "Open HTTPFlow demo", ShellCapability.OpenFiles, () =>
+        {
+            OpenHttpFlowDemo();
 
             return ValueTask.CompletedTask;
         });
@@ -3559,6 +3568,20 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
         UpdateStatus();
     }
 
+    private void OpenHttpFlowDemo()
+    {
+        _error = null;
+
+        OpenDocument(
+            HttpFlowLanguage.NewDemoModel(),
+            _language.Notations,
+            typing: WorkbenchLanguage.Typing,
+            scopes: WorkbenchLanguage.Scopes);
+
+        _error = "Opened the HTTPFlow request-chain demo.";
+        UpdateStatus();
+    }
+
     /// <summary>Fills the examples submenu with one entry per example a build placed beside the executable.</summary>
     /// <remarks>
     /// One entry per example rather than one command that opens all of them, and an example opens its own documents
@@ -3567,37 +3590,40 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
     /// </remarks>
     private void UpdateExampleMenu()
     {
+        List<MenuItem> items = [];
+
         if (Examples.Count == 0)
         {
-            // A single-file publish has no sample folder; the entry stays so it does not look missing, and its one row
-            // says what is absent.
-            OpenExamplesItem.ItemsSource = new[]
-            {
-                new MenuItem { Header = "No sample languages are available", IsEnabled = false },
-            };
+            // A single-file publish has no sample folder, but compiled language demos remain available.
+            items.Add(new MenuItem { Header = "No folder-based sample languages are available", IsEnabled = false });
+        }
+        else
+        {
+            items.AddRange(
+                Examples.Select(example =>
+                {
+                    var item = new MenuItem
+                    {
+                        Header = example.Name,
+                        Command = new OpenExampleCommand(this, example),
+                    };
 
-            return;
+                    // What the folder says it is for, where the decision is made: a name alone says which language this
+                    // is, not whether it is the one being looked for.
+                    if (ExampleTip(example) is { } tip)
+                    {
+                        ToolTip.SetTip(item, tip);
+                    }
+
+                    return item;
+                }));
         }
 
-        OpenExamplesItem.ItemsSource = Examples
-            .Select(example =>
-            {
-                var item = new MenuItem
-                {
-                    Header = example.Name,
-                    Command = new OpenExampleCommand(this, example),
-                };
-
-                // What the folder says it is for, where the decision is made: a name alone says which language this
-                // is, not whether it is the one being looked for.
-                if (ExampleTip(example) is { } tip)
-                {
-                    ToolTip.SetTip(item, tip);
-                }
-
-                return item;
-            })
-            .ToList();
+        var httpFlow = new MenuItem { Header = "HTTPFlow request-chain demo" };
+        httpFlow.Click += (_, _) => RunCommand("open-httpflow");
+        ToolTip.SetTip(httpFlow, "Opens a structured HTTPFlow model. Use Run > Generate text to create httpyac.");
+        items.Add(httpFlow);
+        OpenExamplesItem.ItemsSource = items;
     }
 
     /// <summary>What a menu entry says on hover, or <see langword="null"/> when the example says nothing.</summary>
@@ -4031,10 +4057,10 @@ public sealed partial class WorkbenchView : UserControl, IDisposable
             return;
         }
 
-        // Shift+F6 is the rename gesture, MPS' own. It opens the bar because the new name is the user's to type -
-        // the intention that jumps into the name cell stays what it was. It is not a registry command because it is
-        // not a capability: renaming is part of editing, which the editor control already refuses as a whole.
-        if (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift)
+        // F2 opens the rename bar; Shift+F6 remains available for MPS users. Renaming is not a registry command
+        // because it is not a capability: it is part of editing, which the editor control already refuses as a whole.
+        if ((e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None)
+            || (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift))
         {
             e.Handled = true;
             OpenRenameBar();
