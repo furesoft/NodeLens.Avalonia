@@ -86,7 +86,7 @@ Pilot: **rule / decision tables** (business rules with conditions, outcomes, tab
 | Delivers | Details |
 | --- | --- |
 | Constraints | the engine, the aspect and the first consumer are in [implemented.md](implemented.md); what is left is the dependency-set incrementality ([constraints.md](architecture/semantics/constraints.md#incrementality)) - and the measurement says incremental *layout* is the cost worth attacking first (open question 111), because a full recheck is now cheaper than the rebuild it runs beside |
-| Text generation | the template tree, the engine with its traceability map, two generators for the sample language and the declared generator language (a `generator` folder, one generator per document) are in [implemented.md](implemented.md); what is left is the generator for a second consumer (the C# base language, M6), whose target needs the model-producing stage ([model-generation.md](architecture/model-generation.md)) |
+| Text generation | the template tree, the engine with its traceability map, two generators for the sample language and the declared generator language (a `generator` folder, one generator per document) are in [implemented.md](implemented.md); the pilot's own C# output is delivered and pinned by `RulesGenerationParityTests`, which runs the interpreter and the Roslyn-compiled fragment over one corpus and requires them to agree - it found two divergences and closed both (`^` is a power here and XOR in C#, so the fragment maps it to `Math.Pow`; `&&`/`||` short-circuit in C# and now on both sides), leaving the negative exponent recorded under Risks. What is left is the generator for a second consumer, the **C# base language** (M6) - drawing C# nodes, not writing C# text from the pilot - whose target needs the model-producing stage ([model-generation.md](architecture/model-generation.md)) |
 | Interpreter | the `Evaluate` aspect, the value model, the runtime with trace, step budget and cancellation, the pilot's decision-list rules, the shell's Run command with its output panel, and **stepping** - a replay cursor over the trace (`TraceCursor`) with the shell's Step/Step back marking the row and moving the caret - are in [implemented.md](implemented.md) |
 | Worked examples | three sample language projects, one per axis, each with its check in `Checks/`, a `Corpus/` that round-trips byte-identically and snapshot tests that pin the notation: a state machine (references, two notations), a feature model (constraints over references, a generator, an interpreter) and a SQL schema (cross-model references, the table cell in earnest) ([worked-examples.md](architecture/worked-examples.md)) |
 
@@ -94,6 +94,17 @@ Pilot: **rule / decision tables** (business rules with conditions, outcomes, tab
 preview and generates C# from it — both inside the embedded control in a small host
 application and in the standalone app, proving the two front ends share the behaviour.
 *Effort: 6–8 weeks.*
+
+Three of the four pieces are already delivered, and it is worth saying which, because
+the gate reads as one undivided claim. The decision table is the `table` variant of the
+ruleset notation rather than a language of its own - rules are rows, `name`/`outcome`/
+`condition` are columns - and it is pinned by `TableNotationTests`, `TableProjectionTests`
+and `SampleTableVariantTests` ([implemented.md](implemented.md)). Errors are immediate
+through the check and constraint aspects. Running is the `Evaluate` aspect with its
+stepping cursor, and generating C# is `RulesTextGenerators.CSharp`, proven by
+`RulesGenerationParityTests`. **What is not proven is the last clause**: that the embedded
+control and the standalone app share the behaviour. No test runs the same document through
+both heads, which is why it is open question 119 rather than a delivered row.
 
 ### M5 — Self-hosting
 
