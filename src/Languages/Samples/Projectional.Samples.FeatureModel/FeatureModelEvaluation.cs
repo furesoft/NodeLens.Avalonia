@@ -74,7 +74,7 @@ public static class FeatureModelEvaluation
 
         foreach (var feature in model.GetChildren(FeatureModelLanguage.FeaturesSlot))
         {
-            if (feature.GetOrNull(FeatureModelLanguage.SelectedSlot) == "true")
+            if (Flag(feature, FeatureModelLanguage.SelectedSlot))
             {
                 selected.Add(NameOf(feature));
             }
@@ -84,7 +84,19 @@ public static class FeatureModelEvaluation
     }
 
     private static bool IsSelected(Node constraint, string slot) =>
-        constraint.GetReferenceTarget(slot)?.GetOrNull(FeatureModelLanguage.SelectedSlot) == "true";
+        constraint.GetReferenceTarget(slot) is { } feature
+        && Flag(feature, FeatureModelLanguage.SelectedSlot);
+
+    /// <summary>Whether <paramref name="slot"/> of <paramref name="node"/> holds the value <c>true</c>.</summary>
+    /// <remarks>
+    /// Read through the type the slot is declared with, not compared with one spelling: the model accepts every value
+    /// that type parses, and `True` is one of them. Comparing with `"true"` read a valid `True` as false without a word.
+    /// An unset slot is not true, which is this language's default for the slot it reads.
+    /// </remarks>
+    private static bool Flag(Node node, string slot) =>
+        node.Concept.FindProperty(slot) is { } property
+        && property.Type.TryParse(node.GetOrNull(slot), out var value)
+        && value is true;
 
     private static string FeatureNameOf(Node constraint, string slot) =>
         constraint.GetReferenceTarget(slot) is { } feature ? NameOf(feature) : "<unlinked>";

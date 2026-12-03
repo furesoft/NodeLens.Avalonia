@@ -225,11 +225,8 @@ public static class StructureLowering
             alias: Optional(concept, StructureLanguage.AliasProperty),
 
             // Absent means "true": a definition written before the flag existed allowed every concept to start a
-            // document, and reading one has to keep meaning that.
-            isRoot: !string.Equals(
-                concept.GetOrNull(StructureLanguage.IsRootProperty),
-                "false",
-                StringComparison.Ordinal));
+            // document, and reading one has to keep meaning that. Only a value the type reads as false is false.
+            isRoot: !IsFalse(concept, StructureLanguage.IsRootProperty));
     }
 
     private static SlotDeclaration LowerSlot(string owner, Node slot, Dictionary<string, IReadOnlyList<string>> enums)
@@ -250,7 +247,7 @@ public static class StructureLowering
             StructureConceptKeys.ReferenceDecl => new ReferenceSlot(
                 name,
                 Required(slot, "targetConceptKey", $"slot '{name}'"),
-                Optional(slot, "allowOwnSubtree") == "true"),
+                Flag(slot, "allowOwnSubtree")),
 
             _ => throw new ConceptDefinitionException(
                 $"Concept '{owner}' has a slot '{name}' of kind '{slot.Concept.Key}', which is not a slot kind."),
@@ -315,5 +312,24 @@ public static class StructureLowering
     private static string? Optional(Node node, string slot) =>
         node.GetOrNull(slot) is { Length: > 0 } value ? value : null;
 
-    private static bool Flag(Node node, string slot) => node.GetOrNull(slot) == "true";
+    /// <summary>Whether <paramref name="slot"/> of <paramref name="node"/> holds the value <c>true</c>.</summary>
+    /// <remarks>
+    /// Read through the type the slot is declared with, not compared with one spelling: the model accepts every value
+    /// that type parses, and `True` is one of them. Comparing with `"true"` read a valid `True` as false without a word
+    /// - a request list declared stacked was drawn flat, its `gaps` never applied, and nothing reported why.
+    /// </remarks>
+    private static bool Flag(Node node, string slot) =>
+        node.Concept.FindProperty(slot) is { } property
+        && property.Type.TryParse(node.GetOrNull(slot), out var value)
+        && value is true;
+
+    /// <summary>Whether <paramref name="slot"/> of <paramref name="node"/> holds the value <c>false</c>.</summary>
+    /// <remarks>
+    /// The inverse of <see cref="Flag"/>, for a flag whose absent value is true: a slot nobody set has no value at all,
+    /// so it is not false, and the default stands.
+    /// </remarks>
+    private static bool IsFalse(Node node, string slot) =>
+        node.Concept.FindProperty(slot) is { } property
+        && property.Type.TryParse(node.GetOrNull(slot), out var value)
+        && value is false;
 }

@@ -98,7 +98,15 @@ public static class StateMachineEvaluation
         return null;
     }
 
-    private static bool IsFinal(Node state) => state.GetOrNull("isFinal") == "true";
+    /// <summary>Whether the state is declared final, read through the type the slot is declared with.</summary>
+    /// <remarks>
+    /// Not compared with one spelling: the model accepts every value the Boolean type parses, and `True` is one of them.
+    /// Comparing with `"true"` read a valid `True` as false without a word.
+    /// </remarks>
+    private static bool IsFinal(Node state) =>
+        state.Concept.FindProperty("isFinal") is { } property
+        && property.Type.TryParse(state.GetOrNull("isFinal"), out var value)
+        && value is true;
 
     private static string NameOf(Node state) => state.GetOrNull("name") is { Length: > 0 } name ? name : "<unnamed>";
 }
