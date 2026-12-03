@@ -104,7 +104,7 @@ public static class IntentionLowering
             IntentionConceptKeys.Replace => Replace(action, subject, concepts),
             IntentionConceptKeys.Inline => Inline(action, subject),
             IntentionConceptKeys.Extract => Extract(action, subject, concepts),
-            IntentionConceptKeys.Insert => Insert(action, concepts),
+            IntentionConceptKeys.Insert => Insert(action, subject?.Key, concepts),
             var other => throw new ConceptDefinitionException(
                 $"'{other}' is not an intention body; an intention wraps or sets."),
         };
@@ -143,7 +143,7 @@ public static class IntentionLowering
             : null;
     }
 
-    private static Func<IntentionContext, EditAction?> Insert(Node action, ConceptRegistry concepts)
+    private static Func<IntentionContext, EditAction?> Insert(Node action, string? subjectKey, ConceptRegistry concepts)
     {
         var conceptKey = Required(action, IntentionLanguage.ConceptSlot, "An insert has to name the concept to add in the slot.");
 
@@ -154,10 +154,50 @@ public static class IntentionLowering
 
         var presets = Presets(action, concept, $"an insert of '{conceptKey}'");
 
-        // The slot is the caret's, not the rule's: "put one of these here" is about the empty place the user is in.
+        if (Optional(action, IntentionLanguage.InsertSlot) is { } slot)
+        {
+            // A named slot is the slot of the node around the caret: "add one of these to the request I am in" is
+            // about the holder, so a caret on any of its children still means the same thing.
+            return context => HolderOf(context, subjectKey, slot, concept) is { } holder
+                ? new AddChildAction(holder.Id, slot, conceptKey, presets)
+                : null;
+        }
+
+        // Without one the slot is the caret's, not the rule's: "put one of these here" is about the empty place the
+        // user is in.
         return context => context.Place is { } place && place.IsEmptySlot
             ? new AddChildAction(place.Address.Owner, place.Address.Slot!, conceptKey, presets)
             : null;
+    }
+
+    /// <summary>The nearest node around the caret whose concept is <paramref name="subjectKey"/> and which can hold one.</summary>
+    /// <remarks>
+    /// Only <see cref="Cardinality.One"/> asks whether the slot is free: a list takes another child whatever it already
+    /// holds, while a slot that already holds a node would make the insertion a refusal the offer could have predicted.
+    /// </remarks>
+    private static Node? HolderOf(IntentionContext context, string? subjectKey, string slot, Concept concept)
+    {
+        for (var node = context.Node; node is not null; node = node.Parent)
+        {
+            if (subjectKey is not null && !node.Concept.IsKindOf(subjectKey))
+            {
+                continue;
+            }
+
+            if (node.Concept.FindChild(slot) is not { } declared || !concept.IsKindOf(declared.ChildConceptKey))
+            {
+                continue;
+            }
+
+            if (declared.Cardinality == Cardinality.One && node.GetChildren(slot).Count > 0)
+            {
+                continue;
+            }
+
+            return node;
+        }
+
+        return null;
     }
 
     /// <summary>The values <paramref name="action"/>'s presets name, checked against the concept they set on.</summary>

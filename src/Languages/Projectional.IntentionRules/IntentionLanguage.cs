@@ -79,6 +79,17 @@ public static class IntentionLanguage
     /// <summary>The value an intention writes.</summary>
     public const string SetValueSlot = "value";
 
+    /// <summary>
+    /// The child slot a slot-named insert fills, on the nearest node of the rule's concept the caret stands in.
+    /// </summary>
+    /// <remarks>
+    /// Absent means the insert fills the empty slot the caret stands at, which is what an entry about the caret's own
+    /// place wants. Naming one makes the rule about the node <em>around</em> the caret: a request-level assertion is
+    /// added from a caret on the request or on one of its headers, because the slot belongs to the request and not to
+    /// the cell the user happens to be in.
+    /// </remarks>
+    public const string InsertSlot = "slot";
+
     /// <summary>The concept declarations of the language.</summary>
     public static IReadOnlyList<ConceptDeclaration> ConceptDeclarations { get; } =
     [
@@ -157,6 +168,7 @@ public static class IntentionLanguage
             IntentionConceptKeys.Insert,
             [
                 new PropertySlot(ConceptSlot, PropertyType.String, description: "The concept to put into the empty slot at the caret."),
+                new PropertySlot(InsertSlot, PropertyType.String, description: "The child slot of the node around the caret that receives it, or empty for the caret's own empty slot."),
                 new ChildSlot(PresetSlot, IntentionConceptKeys.Preset, Cardinality.Many),
             ],
             [IntentionConceptKeys.Action],

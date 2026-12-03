@@ -11,6 +11,7 @@
         <node id="30babb5e-ad37-4777-8e05-2ef2d1c3b7de" concept="Intent.Insert">
           <properties>
             <concept>HTTPFlow.Assertion</concept>
+            <slot>assertions</slot>
           </properties>
           <children role="presets">
             <node id="70b6870e-f263-4948-84ce-891167bafc53" concept="Intent.Preset">
