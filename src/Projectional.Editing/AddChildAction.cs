@@ -98,37 +98,19 @@ public sealed class AddChildAction : EditAction
                 $"'{_conceptKey}' cannot stand in slot '{_slot}', which accepts '{declared.ChildConceptKey}'.");
         }
 
-        if (_presets is not null)
+        if (NodePresets.Refusal(concept, _presets) is { } refusal)
         {
-            // Checked before anything is created, the way a wrap checks its presets: a value the concept refuses has to
-            // be a refusal, not a node that exists with the default and a message afterwards.
-            foreach (var (presetSlot, value) in _presets)
-            {
-                if (concept.FindProperty(presetSlot) is not { } property)
-                {
-                    return EditResult.Rejected(
-                        selection,
-                        $"Concept '{concept.Key}' declares no property named '{presetSlot}'.");
-                }
-
-                if (!property.Type.IsValid(value))
-                {
-                    return EditResult.Rejected(
-                        selection,
-                        $"\"{value}\" is not a valid {property.Type.Name} value for '{presetSlot}'.");
-                }
-            }
+            return EditResult.Rejected(selection, refusal);
         }
+
+        // One transaction around both, which is what makes it one undo step: without it the creation and each preset
+        // are journalled apart, and undo would take the kind back and leave a bare node standing.
+        using var transaction = owner.Model.BeginTransaction();
 
         var created = context.AddChild(owner, _slot, concept.Key);
 
-        if (_presets is not null)
-        {
-            foreach (var (presetSlot, value) in _presets)
-            {
-                created.Set(presetSlot, value);
-            }
-        }
+        NodePresets.Write(created, _presets);
+        transaction.Complete();
 
         return EditResult.Applied(Selection.At(CellAddress.OfElement(owner.Id, _slot, created.IndexInParent)));
     }

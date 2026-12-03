@@ -32,6 +32,43 @@ public sealed class InsertNamedNodeActionTests
     }
 
     [Fact]
+    public void ThePresetIsBornWithTheAppendedNodeAndUndoneWithItInOneStep()
+    {
+        var (session, document) = Document();
+        var presets = new Dictionary<string, string> { [TomlLanguage.KeySlot] = "server" };
+
+        var result = session.Apply(new InsertNamedNodeAction(
+            document.Id,
+            TomlLanguage.EntriesSlot,
+            index: 1,
+            TomlConceptKeys.Table,
+            presets));
+
+        Assert.Equal(EditOutcome.Applied, result.Outcome);
+        Assert.Equal("server", document.GetChildren(TomlLanguage.EntriesSlot)[1].GetOrNull(TomlLanguage.KeySlot));
+
+        Assert.True(session.Undo());
+        Assert.Single(document.GetChildren(TomlLanguage.EntriesSlot));
+    }
+
+    [Fact]
+    public void APresetTheConceptDoesNotDeclareIsRejectedBeforeAnythingIsCreated()
+    {
+        var (session, document) = Document();
+        var presets = new Dictionary<string, string> { ["nothing"] = "x" };
+
+        var result = session.Apply(new InsertNamedNodeAction(
+            document.Id,
+            TomlLanguage.EntriesSlot,
+            index: 1,
+            TomlConceptKeys.Table,
+            presets));
+
+        Assert.Equal(EditOutcome.Rejected, result.Outcome);
+        Assert.Single(document.GetChildren(TomlLanguage.EntriesSlot));
+    }
+
+    [Fact]
     public void AConceptTheSlotDoesNotHoldIsRejectedWithAReason()
     {
         var (session, document) = Document();

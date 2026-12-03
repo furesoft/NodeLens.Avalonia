@@ -58,6 +58,24 @@ public sealed class AddChildActionTests
     }
 
     [Fact]
+    public void ThePresetIsWrittenAndUndoneWithTheNodeInOneStep()
+    {
+        var rule = EmptyRule();
+        using var session = TestEditor.Open(rule);
+
+        var presets = new Dictionary<string, string> { ["value"] = "true" };
+        var result = session.Apply(new AddChildAction(rule.Id, "condition", ExpressionsConceptKeys.BoolLiteral, presets));
+
+        Assert.Equal(EditOutcome.Applied, result.Outcome);
+        Assert.Equal("true", rule.GetChild("condition")!.GetOrNull("value"));
+
+        // One press takes both away. The two writes were journalled apart before, so undo removed the value and left a
+        // bare literal standing - an undo the user would have had to press twice for one gesture.
+        Assert.True(session.Undo());
+        Assert.Empty(rule.GetChildren("condition"));
+    }
+
+    [Fact]
     public void ASlotTheConceptDoesNotDeclareIsRefused()
     {
         var rule = EmptyRule();
